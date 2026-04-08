@@ -577,7 +577,7 @@
 
 <div class="tabs">
   <button class="tab-btn active" onclick="showTab('coberturas')">📋 Mis Coberturas</button>
-  <button class="tab-btn" onclick="showTab('cierres')">📥 Cargar Cierres</button>
+  <button class="tab-btn" onclick="showTab('cierres')">📊 TC Históricos</button>
   <button class="tab-btn" onclick="showTab('seguimiento')">📈 Seguimiento</button>
   <button class="tab-btn" onclick="showTab('grafico')">📉 Gráfico</button>
   <button class="tab-btn" onclick="showTab('historial')">📂 Historial</button>
@@ -683,34 +683,7 @@
 ═══════════════════════════════════════════ -->
 <div id="tab-cierres" class="tab-content">
 
-  <div class="card">
-    <h3>📥 Ingresar cierre diario</h3>
-    <p style="font-size:0.83rem;color:#64748b;margin-bottom:18px;">
-      Consultá los cierres en
-      <a href="https://matbarofex.primary.ventures/fyo/futurosfinancieros" target="_blank" style="color:#60a5fa;">MatbaRofex → Futuros Financieros</a>
-      e ingresalos acá para cada contrato.
-    </p>
-    <div class="form-grid" style="max-width:600px;">
-      <div class="form-group">
-        <label>Fecha del cierre</label>
-        <input type="date" id="cl-fecha">
-      </div>
-      <div class="form-group">
-        <label>Contrato</label>
-        <select id="cl-contrato">
-          <option value="">— seleccioná —</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Precio de cierre (ARS/USD)</label>
-        <input type="number" id="cl-precio" step="0.01" placeholder="ej: 1260.75">
-      </div>
-    </div>
-    <button class="btn btn-success" onclick="agregarCierre()">💾 Guardar cierre</button>
-    <div id="alert-cierre" class="alert" style="margin-top:12px;display:none;"></div>
-  </div>
-
-  <div class="section-title">Historial de cierres cargados</div>
+  <div class="section-title">TC Históricos</div>
   <div class="hist-filtro-bar">
     <label>Desde</label>
     <input type="date" id="cierres-filtro-desde" onchange="onTabFiltroManual('cierres')">
