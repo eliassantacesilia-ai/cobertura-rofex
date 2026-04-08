@@ -71,20 +71,31 @@ def fetch_series_contrato(opener, contrato, desde_fecha):
 
 
 # ── Escribir en Supabase ─────────────────────────────────────────
-def upsert_supabase(registros):
-    """Inserta o actualiza cierres en Supabase (unique fecha+contrato)."""
+def delete_desde_supabase(desde_fecha):
+    """Borra todos los cierres desde una fecha para re-insertar frescos."""
+    desde_str = desde_fecha.strftime("%Y-%m-%d")
+    url = f"{SUPABASE_URL}/rest/v1/cierres?fecha=gte.{desde_str}"
+    req = urllib.request.Request(url, method="DELETE")
+    req.add_header("apikey",        SUPABASE_KEY)
+    req.add_header("Authorization", f"Bearer {SUPABASE_KEY}")
+    req.add_header("Prefer",        "return=minimal")
+    with urllib.request.urlopen(req, timeout=30) as r:
+        r.read()
+
+def insert_supabase(registros):
+    """Inserta cierres en Supabase (sin duplicados porque borramos antes)."""
     if not registros:
         return 0
 
-    url  = f"{SUPABASE_URL}/rest/v1/cierres?on_conflict=fecha,contrato"
+    url  = f"{SUPABASE_URL}/rest/v1/cierres"
     data = json.dumps(registros).encode("utf-8")
     req  = urllib.request.Request(url, data=data, method="POST")
     req.add_header("apikey",        SUPABASE_KEY)
     req.add_header("Authorization", f"Bearer {SUPABASE_KEY}")
     req.add_header("Content-Type",  "application/json")
-    req.add_header("Prefer",        "resolution=merge-duplicates,return=minimal")  # upsert
+    req.add_header("Prefer",        "return=minimal")
 
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=60) as r:
         r.read()
     return len(registros)
 
@@ -118,7 +129,10 @@ def main():
         print("❌ No se obtuvo ningún dato. Verificá la conexión.")
         raise SystemExit(1)
 
-    upsert_supabase(todos)
+    print(f"\n🗑️  Borrando registros desde {desde.strftime('%Y-%m-%d')}...")
+    delete_desde_supabase(desde)
+    print(f"💾 Insertando {len(todos)} registros...")
+    insert_supabase(todos)
 
     print(f"\n✅ {len(todos)} registros enviados a Supabase")
     print(f"   Contratos OK: {exitosos}")
