@@ -557,12 +557,6 @@
     <a href="https://rofex.primary.ventures/fyo/futurosfinancieros" target="_blank" class="header-btn" style="background:#0f4c75;">
       🔗 Ver ROFEX
     </a>
-    <button id="btn-actualizar" class="header-btn" onclick="actualizarCierres()" style="background:#7c3aed;">
-      🔄 Actualizar Cierres
-    </button>
-    <button id="btn-historico" class="header-btn" onclick="cargarHistorico()" style="background:#0f766e;" title="Carga el histórico completo del último año (solo disponible con servidor v2)">
-      📥 Cargar Histórico
-    </button>
   </div>
 
   <!-- Toast de feedback -->
@@ -886,34 +880,6 @@
 </div>
 
 <script>
-// ─────────────────────────────────────────
-// BOTÓN ACTUALIZAR — recarga desde Supabase
-// ─────────────────────────────────────────
-
-async function actualizarCierres() {
-  const btn = document.getElementById('btn-actualizar');
-  btn.disabled = true;
-  btn.textContent = '⏳ Actualizando...';
-  mostrarToast('info', '🔄 Recargando datos...', 'Sincronizando con la base de datos en la nube.');
-  try {
-    await loadFromSupabase();
-    populateContratoSelects();
-    renderCoberturas();
-    renderCierres();
-    mostrarToast('success', '✅ Datos actualizados', `${cierres.length} cierres cargados desde Supabase.`);
-  } catch(e) {
-    mostrarToast('error', '❌ Error al actualizar', e.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '🔄 Actualizar';
-  }
-}
-
-async function cargarHistorico() {
-  // En la versión online los datos históricos se cargan automáticamente
-  // vía GitHub Actions. Este botón recarga todo desde Supabase.
-  actualizarCierres();
-}
 
 function mostrarToast(tipo, titulo, cuerpo) {
   const toast   = document.getElementById('update-toast');
