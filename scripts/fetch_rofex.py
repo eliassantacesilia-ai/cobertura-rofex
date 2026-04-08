@@ -76,13 +76,13 @@ def upsert_supabase(registros):
     if not registros:
         return 0
 
-    url  = f"{SUPABASE_URL}/rest/v1/cierres"
+    url  = f"{SUPABASE_URL}/rest/v1/cierres?on_conflict=fecha,contrato"
     data = json.dumps(registros).encode("utf-8")
     req  = urllib.request.Request(url, data=data, method="POST")
     req.add_header("apikey",        SUPABASE_KEY)
     req.add_header("Authorization", f"Bearer {SUPABASE_KEY}")
     req.add_header("Content-Type",  "application/json")
-    req.add_header("Prefer",        "resolution=merge-duplicates")  # upsert
+    req.add_header("Prefer",        "resolution=merge-duplicates,return=minimal")  # upsert
 
     with urllib.request.urlopen(req, timeout=30) as r:
         r.read()
