@@ -513,6 +513,20 @@
     color: #475569;
     white-space: nowrap;
   }
+  .btn-export {
+    background: #052e16;
+    border: 1px solid #166534;
+    border-radius: 20px;
+    color: #4ade80;
+    padding: 5px 13px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+    white-space: nowrap;
+    margin-left: 6px;
+  }
+  .btn-export:hover { background: #14532d; color: #86efac; }
 
   /* ── CHECKBOXES GRÁFICO ── */
   .check-contrato {
@@ -654,6 +668,7 @@
     <button class="btn-preset" id="coberturas-preset-cal"     onclick="setTabPreset('coberturas','cal')">Año calendario</button>
     <button class="btn-preset" id="coberturas-preset-todo"    onclick="setTabPreset('coberturas','todo')">Todas</button>
     <span class="hist-filtro-count" id="coberturas-filtro-count"></span>
+    <button class="btn-export" onclick="exportarCSV('tabla-coberturas', 'coberturas')">⬇️ CSV</button>
   </div>
   <div class="card" style="padding:0">
     <div class="table-wrapper">
@@ -703,10 +718,11 @@
       style="background:#0f172a;border:1px solid #334155;border-radius:7px;color:#e2e8f0;padding:6px 10px;font-size:0.84rem;font-family:inherit;">
       <option value="">Todos</option>
     </select>
+    <button class="btn-export" onclick="exportarCSV('tabla-cierres', 'tc_historicos')">⬇️ CSV</button>
   </div>
   <div class="card" style="padding:0">
     <div class="table-wrapper">
-      <table>
+      <table id="tabla-cierres">
         <thead>
           <tr>
             <th>Fecha</th>
@@ -768,6 +784,7 @@
     <button class="btn-preset" id="historial-preset-cal"     onclick="setTabPreset('historial','cal')">Año calendario</button>
     <button class="btn-preset" id="historial-preset-todo"    onclick="setTabPreset('historial','todo')">Todas</button>
     <span class="hist-filtro-count" id="historial-filtro-count"></span>
+    <button class="btn-export" onclick="exportarCSV('tabla-historial', 'historial_coberturas')">⬇️ CSV</button>
   </div>
 
   <div class="card" style="padding:0">
@@ -853,6 +870,41 @@
 </div>
 
 <script>
+
+// ─────────────────────────────────────────
+// EXPORTAR CSV
+// ─────────────────────────────────────────
+function exportarCSV(tablaId, nombreBase) {
+  const tabla = document.getElementById(tablaId);
+  if (!tabla) return;
+
+  const headers = [...tabla.querySelectorAll('thead th')]
+    .map(th => th.textContent.trim())
+    .filter(h => h !== 'Acciones');
+
+  const filas = [...tabla.querySelectorAll('tbody tr')]
+    .filter(tr => tr.style.display !== 'none' && !tr.classList.contains('seg-detalle'))
+    .map(tr => {
+      const celdas = [...tr.querySelectorAll('td')];
+      // saltear la última columna si es Acciones (contiene botones)
+      const datos = celdas.slice(0, headers.length).map(td => {
+        const texto = td.textContent.trim().replace(/\s+/g, ' ');
+        return `"${texto.replace(/"/g, '""')}"`;
+      });
+      return datos.join(',');
+    })
+    .filter(f => f.length > 0);
+
+  const csv = [headers.map(h => `"${h}"`).join(','), ...filas].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const fecha = new Date().toISOString().slice(0, 10);
+  a.href     = url;
+  a.download = `${nombreBase}_${fecha}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 function mostrarToast(tipo, titulo, cuerpo) {
   const toast   = document.getElementById('update-toast');
