@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 # ── Configuración ────────────────────────────────────────────────
 ROFEX_BASE   = "https://rofex.primary.ventures"
 AR_OFFSET    = timezone(timedelta(hours=-3))
-DIAS_ATRAS   = 7   # trae la última semana (evita duplicados por la unique constraint)
+DIAS_ATRAS   = 365   # carga histórico completo (luego volver a 7)
 
 SUPABASE_URL = os.environ["SUPABASE_URL"]
 SUPABASE_KEY = os.environ["SUPABASE_KEY"]
