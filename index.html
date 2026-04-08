@@ -1,0 +1,3323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seguimiento de Coberturas ROFEX</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #0f2744 100%);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid #2563eb;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  header h1 { font-size: 1.5rem; font-weight: 700; color: #f1f5f9; letter-spacing: 0.02em; }
+  header h1 span { color: #60a5fa; }
+  header .subtitle { font-size: 0.78rem; color: #94a3b8; margin-top: 2px; }
+  .header-btn {
+    background: #1d4ed8;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background .2s;
+  }
+  .header-btn:hover { background: #2563eb; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    background: #0f172a;
+    border-bottom: 2px solid #1e293b;
+    padding: 0 32px;
+    gap: 4px;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    color: #64748b;
+    padding: 14px 22px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: color .2s, border-color .2s;
+  }
+  .tab-btn:hover { color: #94a3b8; }
+  .tab-btn.active { color: #60a5fa; border-bottom-color: #2563eb; }
+
+  /* ── CONTENT ── */
+  .tab-content { display: none; padding: 32px; max-width: 1400px; }
+  .tab-content.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .card h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── FORMS ── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #94a3b8;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #e2e8f0;
+    padding: 9px 12px;
+    font-size: 0.9rem;
+    transition: border-color .2s;
+    font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  }
+  .form-group select option { background: #1e293b; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .2s;
+  }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); }
+  .btn-success { background: #059669; color: #fff; }
+  .btn-success:hover { background: #047857; }
+  .btn-danger { background: #dc2626; color: #fff; font-size: 0.78rem; padding: 5px 10px; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-warning { background: #b45309; color: #fef3c7; font-size: 0.78rem; padding: 5px 10px; }
+  .btn-warning:hover { background: #92400e; }
+  .badge-cerrada { background: rgba(100,116,139,0.2); color: #94a3b8; border: 1px solid rgba(100,116,139,0.4); }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid #334155;
+    color: #94a3b8;
+  }
+  .btn-outline:hover { border-color: #60a5fa; color: #60a5fa; }
+
+  /* ── TABLES ── */
+  .table-wrapper { overflow-x: auto; border-radius: 8px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  thead tr {
+    background: #0f172a;
+    border-bottom: 2px solid #334155;
+  }
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #1e293b;
+    white-space: nowrap;
+    color: #cbd5e1;
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  tr:last-child td { border-bottom: none; }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .badge-venta { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+  .badge-compra { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+
+  /* ── P&L COLORS ── */
+  .pos { color: #34d399; font-weight: 700; }
+  .neg { color: #f87171; font-weight: 700; }
+  .neu { color: #94a3b8; }
+
+  /* ── STATS ROW ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stat-card .stat-label { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .stat-card .stat-value { font-size: 1.6rem; font-weight: 800; }
+  .stat-card .stat-sub { font-size: 0.75rem; color: #64748b; margin-top: 4px; }
+
+  /* ── SEGUIMIENTO DETAIL TABLE ── */
+  .detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .pos-header {
+    background: linear-gradient(90deg, #1e3a5f, #1e293b);
+    border: 1px solid #2563eb;
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin-bottom: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background .15s, border-color .15s;
+  }
+  .pos-header:hover { background: linear-gradient(90deg, #1e4a7a, #243349); border-color: #3b82f6; }
+  .pos-header.open  { border-radius: 10px 10px 0 0; border-bottom-color: transparent; }
+  .pos-header .ph-item { }
+  .pos-header .ph-label { font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
+  .pos-header .ph-value { font-size: 1rem; font-weight: 700; color: #f1f5f9; margin-top: 2px; }
+  .pos-header .ph-chevron { margin-left: auto; color: #475569; font-size: 0.75rem; transition: transform .2s; }
+  .pos-header.open .ph-chevron { transform: rotate(90deg); color: #60a5fa; }
+  .seg-detalle {
+    display: none;
+    border: 1px solid #2563eb;
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: #475569;
+  }
+  .empty .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty p { font-size: 0.9rem; }
+
+  /* ── ALERTS ── */
+  .alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .alert-success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: #34d399; display: block; }
+  .alert-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; display: block; }
+
+  /* ── CHART ── */
+  .chart-container { position: relative; height: 380px; }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #1e293b;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .tabs { padding: 0 12px; }
+    .tab-content { padding: 16px; }
+    header { padding: 14px 16px; }
+    header h1 { font-size: 1.1rem; }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ── HISTORIAL EXPANDIBLE ── */
+  .hist-row-clickable {
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .hist-row-clickable:hover td { background: rgba(37,99,235,0.06) !important; }
+  .hist-detalle-row { background: #0b1628; }
+  .hist-detalle-row td { padding: 0 !important; border-bottom: 2px solid #2563eb !important; }
+  .hist-detalle-inner {
+    display: flex;
+    gap: 20px;
+    padding: 18px 20px;
+    align-items: flex-start;
+  }
+  .hist-detalle-table-wrap { flex: 1; min-width: 0; overflow-x: auto; }
+  .hist-detalle-table-wrap table { font-size: 0.8rem; }
+  .hist-detalle-table-wrap th { font-size: 0.68rem; padding: 7px 10px; }
+  .hist-detalle-table-wrap td { padding: 7px 10px; }
+  .hist-chart-wrap {
+    width: 260px;
+    flex-shrink: 0;
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .hist-chart-titulo {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+  .mini-chart-container {
+    position: relative;
+    height: 130px;
+    cursor: zoom-in;
+  }
+  .mini-chart-container:hover::after {
+    content: '⛶ Expandir';
+    position: absolute;
+    top: 6px; right: 8px;
+    font-size: 0.68rem;
+    color: #60a5fa;
+    background: rgba(15,23,42,0.75);
+    padding: 2px 7px;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .chevron-icon { display: inline-block; transition: transform .2s; font-size: 0.7rem; color: #475569; margin-right: 4px; }
+  .chevron-icon.open { transform: rotate(90deg); color: #60a5fa; }
+
+  /* ── MODAL GRÁFICO ── */
+  .grafico-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.82);
+    z-index: 10000;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    backdrop-filter: blur(4px);
+  }
+  .grafico-modal-overlay.open { display: flex; }
+  .grafico-modal-box {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+    width: 100%;
+    max-width: 960px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .grafico-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 22px;
+    border-bottom: 1px solid #1e293b;
+    flex-shrink: 0;
+  }
+  .grafico-modal-titulo {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .grafico-modal-close {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #94a3b8;
+    border-radius: 8px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    transition: background .2s;
+  }
+  .grafico-modal-close:hover { background: #334155; color: #f1f5f9; }
+  .grafico-modal-body {
+    flex: 1;
+    padding: 20px 24px;
+    position: relative;
+    min-height: 0;
+  }
+
+  .contract-tag {
+    background: rgba(37,99,235,0.2);
+    color: #60a5fa;
+    border: 1px solid rgba(37,99,235,0.4);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    font-family: monospace;
+  }
+
+  .variacion-cell {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-bar select, .filter-bar input {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #e2e8f0;
+    padding: 7px 12px;
+    font-size: 0.85rem;
+    font-family: inherit;
+  }
+
+  /* ── FILTRO FECHAS HISTORIAL ── */
+  .hist-filtro-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 14px 18px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+  }
+  .hist-filtro-bar label {
+    font-size: 0.8rem;
+    color: #64748b;
+    white-space: nowrap;
+  }
+  .hist-filtro-bar input[type="date"] {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    color: #e2e8f0;
+    padding: 6px 10px;
+    font-size: 0.84rem;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .hist-filtro-bar input[type="date"]:focus {
+    outline: none;
+    border-color: #2563eb;
+  }
+  .hist-filtro-sep {
+    width: 1px;
+    height: 26px;
+    background: #334155;
+    margin: 0 4px;
+  }
+  .btn-preset {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 20px;
+    color: #94a3b8;
+    padding: 5px 13px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+    white-space: nowrap;
+  }
+  .btn-preset:hover { background: #1e3a5f; color: #93c5fd; border-color: #2563eb; }
+  .btn-preset.active { background: #1d4ed8; color: #fff; border-color: #2563eb; }
+  .hist-filtro-count {
+    margin-left: auto;
+    font-size: 0.78rem;
+    color: #475569;
+    white-space: nowrap;
+  }
+
+  /* ── CHECKBOXES GRÁFICO ── */
+  .check-contrato {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 20px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-family: monospace;
+    transition: opacity .2s, transform .1s;
+    user-select: none;
+  }
+  .check-contrato:hover { transform: translateY(-1px); }
+  .check-contrato.off { opacity: 0.32; }
+  .check-contrato input[type=checkbox] { display: none; }
+  .check-contrato .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: background .2s;
+  }
+  .check-contrato.off .dot { background: #334155 !important; }
+  .check-contrato .has-cob::after {
+    content: ' ★';
+    font-size: 0.7rem;
+    opacity: 0.8;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>📊 Coberturas <span>ROFEX</span></h1>
+    <div class="subtitle">Seguimiento de posiciones — Dólar Futuro</div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <a href="https://rofex.primary.ventures/fyo/futurosfinancieros" target="_blank" class="header-btn" style="background:#0f4c75;">
+      🔗 Ver ROFEX
+    </a>
+    <button id="btn-actualizar" class="header-btn" onclick="actualizarCierres()" style="background:#7c3aed;">
+      🔄 Actualizar Cierres
+    </button>
+    <button id="btn-historico" class="header-btn" onclick="cargarHistorico()" style="background:#0f766e;" title="Carga el histórico completo del último año (solo disponible con servidor v2)">
+      📥 Cargar Histórico
+    </button>
+  </div>
+
+  <!-- Toast de feedback -->
+  <div id="update-toast" style="
+    display:none; position:fixed; bottom:28px; right:28px; z-index:9999;
+    background:#1e293b; border:1px solid #7c3aed; border-radius:12px;
+    padding:18px 22px; max-width:400px; box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  ">
+    <div id="toast-titulo" style="font-weight:700;color:#a78bfa;margin-bottom:8px;font-size:0.95rem;"></div>
+    <div id="toast-cuerpo" style="font-size:0.85rem;color:#cbd5e1;line-height:1.6;"></div>
+    <button onclick="document.getElementById('update-toast').style.display='none'"
+      style="margin-top:14px;background:#334155;border:none;color:#94a3b8;
+             border-radius:6px;padding:5px 14px;cursor:pointer;font-size:0.8rem;">
+      Cerrar
+    </button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('coberturas')">📋 Mis Coberturas</button>
+  <button class="tab-btn" onclick="showTab('cierres')">📥 Cargar Cierres</button>
+  <button class="tab-btn" onclick="showTab('seguimiento')">📈 Seguimiento</button>
+  <button class="tab-btn" onclick="showTab('grafico')">📉 Gráfico</button>
+  <button class="tab-btn" onclick="showTab('historial')">📂 Historial</button>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 1 — MIS COBERTURAS
+═══════════════════════════════════════════ -->
+<div id="tab-coberturas" class="tab-content active">
+
+  <!-- Toggle historial cerradas -->
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.85rem;color:#64748b;">
+      <input type="checkbox" id="toggle-cerradas" onchange="renderCoberturas()"
+        style="width:16px;height:16px;accent-color:#2563eb;cursor:pointer;">
+      Mostrar coberturas cerradas (historial)
+    </label>
+  </div>
+
+  <div class="card">
+    <h3>➕ Registrar nueva cobertura</h3>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Fecha de cobertura</label>
+        <input type="date" id="c-fecha">
+      </div>
+      <div class="form-group">
+        <label>Contrato / Vencimiento</label>
+        <select id="c-contrato">
+          <option value="">— seleccioná —</option>
+          <option>ENE26</option><option>FEB26</option><option>MAR26</option>
+          <option>ABR26</option><option>MAY26</option><option>JUN26</option>
+          <option>JUL26</option><option>AGO26</option><option>SEP26</option>
+          <option>OCT26</option><option>NOV26</option><option>DIC26</option>
+          <option>ENE27</option><option>FEB27</option><option>MAR27</option>
+          <option>ABR27</option><option>MAY27</option><option>JUN27</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Lado</label>
+        <select id="c-lado">
+          <option value="V">Venta (exportador / acreedor ARS)</option>
+          <option value="C">Compra (importador / deudor ARS)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Precio de cobertura (ARS/USD)</label>
+        <input type="number" id="c-precio" step="0.01" placeholder="ej: 1250.50">
+      </div>
+      <div class="form-group">
+        <label>Cantidad de contratos</label>
+        <input type="number" id="c-cantidad" placeholder="ej: 10" min="1">
+      </div>
+      <div class="form-group">
+        <label>Notas (opcional)</label>
+        <input type="text" id="c-notas" placeholder="Descripción libre">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="agregarCobertura()">✚ Registrar cobertura</button>
+    <div id="alert-cobertura" class="alert" style="margin-top:12px;display:none;"></div>
+  </div>
+
+  <div class="section-title">Posiciones registradas</div>
+  <div class="hist-filtro-bar">
+    <label>Desde</label>
+    <input type="date" id="coberturas-filtro-desde" onchange="onTabFiltroManual('coberturas')">
+    <label>Hasta</label>
+    <input type="date" id="coberturas-filtro-hasta" onchange="onTabFiltroManual('coberturas')">
+    <div class="hist-filtro-sep"></div>
+    <button class="btn-preset" id="coberturas-preset-semana"  onclick="setTabPreset('coberturas','semana')">Última semana</button>
+    <button class="btn-preset" id="coberturas-preset-mes"     onclick="setTabPreset('coberturas','mes')">Último mes</button>
+    <button class="btn-preset" id="coberturas-preset-6meses"  onclick="setTabPreset('coberturas','6meses')">Últimos 6 meses</button>
+    <button class="btn-preset" id="coberturas-preset-anio"    onclick="setTabPreset('coberturas','anio')">Último año</button>
+    <button class="btn-preset" id="coberturas-preset-cal"     onclick="setTabPreset('coberturas','cal')">Año calendario</button>
+    <button class="btn-preset" id="coberturas-preset-todo"    onclick="setTabPreset('coberturas','todo')">Todas</button>
+    <span class="hist-filtro-count" id="coberturas-filtro-count"></span>
+  </div>
+  <div class="card" style="padding:0">
+    <div class="table-wrapper">
+      <table id="tabla-coberturas">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Fecha</th>
+            <th>Contrato</th>
+            <th>Lado</th>
+            <th>Precio Cob.</th>
+            <th>Contratos</th>
+            <th>Nocional USD</th>
+            <th>Notas</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="body-coberturas"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 2 — CARGAR CIERRES
+═══════════════════════════════════════════ -->
+<div id="tab-cierres" class="tab-content">
+
+  <div class="card">
+    <h3>📥 Ingresar cierre diario</h3>
+    <p style="font-size:0.83rem;color:#64748b;margin-bottom:18px;">
+      Consultá los cierres en
+      <a href="https://matbarofex.primary.ventures/fyo/futurosfinancieros" target="_blank" style="color:#60a5fa;">MatbaRofex → Futuros Financieros</a>
+      e ingresalos acá para cada contrato.
+    </p>
+    <div class="form-grid" style="max-width:600px;">
+      <div class="form-group">
+        <label>Fecha del cierre</label>
+        <input type="date" id="cl-fecha">
+      </div>
+      <div class="form-group">
+        <label>Contrato</label>
+        <select id="cl-contrato">
+          <option value="">— seleccioná —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Precio de cierre (ARS/USD)</label>
+        <input type="number" id="cl-precio" step="0.01" placeholder="ej: 1260.75">
+      </div>
+    </div>
+    <button class="btn btn-success" onclick="agregarCierre()">💾 Guardar cierre</button>
+    <div id="alert-cierre" class="alert" style="margin-top:12px;display:none;"></div>
+  </div>
+
+  <div class="section-title">Historial de cierres cargados</div>
+  <div class="hist-filtro-bar">
+    <label>Desde</label>
+    <input type="date" id="cierres-filtro-desde" onchange="onTabFiltroManual('cierres')">
+    <label>Hasta</label>
+    <input type="date" id="cierres-filtro-hasta" onchange="onTabFiltroManual('cierres')">
+    <div class="hist-filtro-sep"></div>
+    <button class="btn-preset" id="cierres-preset-semana"  onclick="setTabPreset('cierres','semana')">Última semana</button>
+    <button class="btn-preset" id="cierres-preset-mes"     onclick="setTabPreset('cierres','mes')">Último mes</button>
+    <button class="btn-preset" id="cierres-preset-6meses"  onclick="setTabPreset('cierres','6meses')">Últimos 6 meses</button>
+    <button class="btn-preset" id="cierres-preset-anio"    onclick="setTabPreset('cierres','anio')">Último año</button>
+    <button class="btn-preset" id="cierres-preset-cal"     onclick="setTabPreset('cierres','cal')">Año calendario</button>
+    <button class="btn-preset" id="cierres-preset-todo"    onclick="setTabPreset('cierres','todo')">Todos</button>
+    <span class="hist-filtro-count" id="cierres-filtro-count"></span>
+    <div class="hist-filtro-sep"></div>
+    <label style="font-size:0.8rem;color:#64748b;">Contrato:</label>
+    <select id="filtro-contrato-cierres" onchange="renderCierres()"
+      style="background:#0f172a;border:1px solid #334155;border-radius:7px;color:#e2e8f0;padding:6px 10px;font-size:0.84rem;font-family:inherit;">
+      <option value="">Todos</option>
+    </select>
+  </div>
+  <div class="card" style="padding:0">
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Contrato</th>
+            <th>Precio cierre</th>
+            <th>Var. diaria (puntos)</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="body-cierres"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 3 — SEGUIMIENTO
+═══════════════════════════════════════════ -->
+<div id="tab-seguimiento" class="tab-content">
+
+  <div class="hist-filtro-bar" style="margin-bottom:20px;">
+    <label>Desde</label>
+    <input type="date" id="seguimiento-filtro-desde" onchange="onTabFiltroManual('seguimiento')">
+    <label>Hasta</label>
+    <input type="date" id="seguimiento-filtro-hasta" onchange="onTabFiltroManual('seguimiento')">
+    <div class="hist-filtro-sep"></div>
+    <button class="btn-preset" id="seguimiento-preset-semana"  onclick="setTabPreset('seguimiento','semana')">Última semana</button>
+    <button class="btn-preset" id="seguimiento-preset-mes"     onclick="setTabPreset('seguimiento','mes')">Último mes</button>
+    <button class="btn-preset" id="seguimiento-preset-6meses"  onclick="setTabPreset('seguimiento','6meses')">Últimos 6 meses</button>
+    <button class="btn-preset" id="seguimiento-preset-anio"    onclick="setTabPreset('seguimiento','anio')">Último año</button>
+    <button class="btn-preset" id="seguimiento-preset-cal"     onclick="setTabPreset('seguimiento','cal')">Año calendario</button>
+    <button class="btn-preset" id="seguimiento-preset-todo"    onclick="setTabPreset('seguimiento','todo')">Todas</button>
+    <span class="hist-filtro-count" id="seguimiento-filtro-count"></span>
+  </div>
+
+  <div id="stats-container" class="stats-grid"></div>
+
+  <div id="seguimiento-container"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 5 — HISTORIAL
+═══════════════════════════════════════════ -->
+<div id="tab-historial" class="tab-content">
+  <div id="historial-stats" class="stats-grid" style="margin-bottom:24px;"></div>
+  <div class="section-title">Coberturas cerradas</div>
+
+  <!-- Filtro de fechas -->
+  <div class="hist-filtro-bar">
+    <label>Desde</label>
+    <input type="date" id="historial-filtro-desde" onchange="onTabFiltroManual('historial')">
+    <label>Hasta</label>
+    <input type="date" id="historial-filtro-hasta" onchange="onTabFiltroManual('historial')">
+    <div class="hist-filtro-sep"></div>
+    <button class="btn-preset" id="historial-preset-semana"  onclick="setTabPreset('historial','semana')">Última semana</button>
+    <button class="btn-preset" id="historial-preset-mes"     onclick="setTabPreset('historial','mes')">Último mes</button>
+    <button class="btn-preset" id="historial-preset-6meses"  onclick="setTabPreset('historial','6meses')">Últimos 6 meses</button>
+    <button class="btn-preset" id="historial-preset-anio"    onclick="setTabPreset('historial','anio')">Último año</button>
+    <button class="btn-preset" id="historial-preset-cal"     onclick="setTabPreset('historial','cal')">Año calendario</button>
+    <button class="btn-preset" id="historial-preset-todo"    onclick="setTabPreset('historial','todo')">Todas</button>
+    <span class="hist-filtro-count" id="historial-filtro-count"></span>
+  </div>
+
+  <div class="card" style="padding:0">
+    <div class="table-wrapper">
+      <table id="tabla-historial">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Apertura</th>
+            <th>Cierre</th>
+            <th>Contrato</th>
+            <th>Lado</th>
+            <th>Precio Cob.</th>
+            <th>Precio Cierre</th>
+            <th>Contratos</th>
+            <th>Nocional USD</th>
+            <th>Resultado (ARS)</th>
+            <th>Notas</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="body-historial"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 4 — GRÁFICO
+═══════════════════════════════════════════ -->
+<div id="tab-grafico" class="tab-content">
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #334155;">
+      <h3 style="margin:0;border:none;padding:0;">📉 Evolución de precios</h3>
+      <span style="font-size:0.78rem;color:#475569;">
+        Línea sólida = precio de cierre  &nbsp;|&nbsp;  — — = cobertura
+      </span>
+    </div>
+
+    <!-- Checkboxes de contratos -->
+    <div id="grafico-checks" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;min-height:32px;">
+      <!-- generados por JS -->
+    </div>
+
+    <!-- Filtro de fechas del gráfico -->
+    <div class="hist-filtro-bar" style="margin-bottom:18px;">
+      <label>Desde</label>
+      <input type="date" id="grafico-filtro-desde" onchange="onTabFiltroManual('grafico')">
+      <label>Hasta</label>
+      <input type="date" id="grafico-filtro-hasta" onchange="onTabFiltroManual('grafico')">
+      <div class="hist-filtro-sep"></div>
+      <button class="btn-preset" id="grafico-preset-semana"  onclick="setTabPreset('grafico','semana')">Última semana</button>
+      <button class="btn-preset" id="grafico-preset-mes"     onclick="setTabPreset('grafico','mes')">Último mes</button>
+      <button class="btn-preset" id="grafico-preset-6meses"  onclick="setTabPreset('grafico','6meses')">Últimos 6 meses</button>
+      <button class="btn-preset" id="grafico-preset-anio"    onclick="setTabPreset('grafico','anio')">Último año</button>
+      <button class="btn-preset" id="grafico-preset-cal"     onclick="setTabPreset('grafico','cal')">Año calendario</button>
+      <button class="btn-preset" id="grafico-preset-todo"    onclick="setTabPreset('grafico','todo')">Todos</button>
+      <span class="hist-filtro-count" id="grafico-filtro-count"></span>
+    </div>
+
+    <div id="grafico-empty" style="display:none;">
+      <div class="empty"><div class="empty-icon">📉</div>
+        <p>Cargá cierres para ver el gráfico.</p>
+      </div>
+    </div>
+    <div class="chart-container" id="grafico-canvas-wrap" style="height:420px;">
+      <canvas id="myChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL GRÁFICO EXPANDIDO ── -->
+<div class="grafico-modal-overlay" id="grafico-modal" onclick="cerrarGraficoModal(event)">
+  <div class="grafico-modal-box" onclick="event.stopPropagation()">
+    <div class="grafico-modal-header">
+      <div class="grafico-modal-titulo" id="modal-titulo">📉 Evolución del resultado</div>
+      <button class="grafico-modal-close" onclick="cerrarGraficoModal()">✕ Cerrar</button>
+    </div>
+    <div class="grafico-modal-body">
+      <canvas id="modal-chart-canvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// BOTÓN ACTUALIZAR — recarga desde Supabase
+// ─────────────────────────────────────────
+
+async function actualizarCierres() {
+  const btn = document.getElementById('btn-actualizar');
+  btn.disabled = true;
+  btn.textContent = '⏳ Actualizando...';
+  mostrarToast('info', '🔄 Recargando datos...', 'Sincronizando con la base de datos en la nube.');
+  try {
+    await loadFromSupabase();
+    populateContratoSelects();
+    renderCoberturas();
+    renderCierres();
+    mostrarToast('success', '✅ Datos actualizados', `${cierres.length} cierres cargados desde Supabase.`);
+  } catch(e) {
+    mostrarToast('error', '❌ Error al actualizar', e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 Actualizar';
+  }
+}
+
+async function cargarHistorico() {
+  // En la versión online los datos históricos se cargan automáticamente
+  // vía GitHub Actions. Este botón recarga todo desde Supabase.
+  actualizarCierres();
+}
+
+function mostrarToast(tipo, titulo, cuerpo) {
+  const toast   = document.getElementById('update-toast');
+  const tTitulo = document.getElementById('toast-titulo');
+  const tCuerpo = document.getElementById('toast-cuerpo');
+
+  const colores = {
+    success: { border: '#059669', title: '#34d399' },
+    error:   { border: '#dc2626', title: '#f87171' },
+    info:    { border: '#7c3aed', title: '#a78bfa' },
+  };
+  const c = colores[tipo] || colores.info;
+  toast.style.borderColor  = c.border;
+  tTitulo.style.color      = c.title;
+  tTitulo.innerHTML        = titulo;
+  tCuerpo.innerHTML        = cuerpo;
+  toast.style.display      = 'block';
+}
+
+// ─────────────────────────────────────────
+// ── AUTO_DATA_START ──
+const AUTO_CIERRES = [
+  {"fecha": "2025-05-06", "contrato": "ABR26", "precio": 1455.0},
+  {"fecha": "2025-05-08", "contrato": "ABR26", "precio": 1370.0},
+  {"fecha": "2025-05-14", "contrato": "ABR26", "precio": 1385.0},
+  {"fecha": "2025-05-15", "contrato": "ABR26", "precio": 1380.0},
+  {"fecha": "2025-05-16", "contrato": "ABR26", "precio": 1389.0},
+  {"fecha": "2025-05-19", "contrato": "ABR26", "precio": 1385.0},
+  {"fecha": "2025-05-22", "contrato": "ABR26", "precio": 1392.0},
+  {"fecha": "2025-05-30", "contrato": "ABR26", "precio": 1450.0},
+  {"fecha": "2025-06-02", "contrato": "ABR26", "precio": 1439.0},
+  {"fecha": "2025-06-03", "contrato": "ABR26", "precio": 1450.0},
+  {"fecha": "2025-06-04", "contrato": "MAY26", "precio": 1482.0},
+  {"fecha": "2025-06-05", "contrato": "ABR26", "precio": 1457.0},
+  {"fecha": "2025-06-05", "contrato": "MAY26", "precio": 1485.0},
+  {"fecha": "2025-06-09", "contrato": "MAY26", "precio": 1485.5},
+  {"fecha": "2025-06-10", "contrato": "MAY26", "precio": 1485.0},
+  {"fecha": "2025-06-11", "contrato": "MAY26", "precio": 1485.0},
+  {"fecha": "2025-06-12", "contrato": "ABR26", "precio": 1458.0},
+  {"fecha": "2025-06-12", "contrato": "MAY26", "precio": 1485.0},
+  {"fecha": "2025-06-13", "contrato": "ABR26", "precio": 1457.0},
+  {"fecha": "2025-06-13", "contrato": "MAY26", "precio": 1482.0},
+  {"fecha": "2025-06-17", "contrato": "ABR26", "precio": 1440.0},
+  {"fecha": "2025-06-17", "contrato": "MAY26", "precio": 1465.0},
+  {"fecha": "2025-06-23", "contrato": "MAY26", "precio": 1472.5},
+  {"fecha": "2025-06-24", "contrato": "ABR26", "precio": 1456.0},
+  {"fecha": "2025-06-24", "contrato": "MAY26", "precio": 1478.5},
+  {"fecha": "2025-06-25", "contrato": "MAY26", "precio": 1489.0},
+  {"fecha": "2025-06-26", "contrato": "ABR26", "precio": 1468.0},
+  {"fecha": "2025-06-26", "contrato": "MAY26", "precio": 1490.0},
+  {"fecha": "2025-07-01", "contrato": "ABR26", "precio": 1500.0},
+  {"fecha": "2025-07-01", "contrato": "MAY26", "precio": 1539.5},
+  {"fecha": "2025-07-02", "contrato": "ABR26", "precio": 1518.0},
+  {"fecha": "2025-07-02", "contrato": "JUN26", "precio": 1565.0},
+  {"fecha": "2025-07-02", "contrato": "MAY26", "precio": 1544.5},
+  {"fecha": "2025-07-03", "contrato": "ABR26", "precio": 1525.0},
+  {"fecha": "2025-07-03", "contrato": "JUN26", "precio": 1565.0},
+  {"fecha": "2025-07-03", "contrato": "MAY26", "precio": 1545.0},
+  {"fecha": "2025-07-04", "contrato": "ABR26", "precio": 1525.0},
+  {"fecha": "2025-07-04", "contrato": "JUN26", "precio": 1570.0},
+  {"fecha": "2025-07-04", "contrato": "MAY26", "precio": 1550.0},
+  {"fecha": "2025-07-07", "contrato": "ABR26", "precio": 1547.0},
+  {"fecha": "2025-07-07", "contrato": "JUN26", "precio": 1590.0},
+  {"fecha": "2025-07-07", "contrato": "MAY26", "precio": 1570.0},
+  {"fecha": "2025-07-08", "contrato": "ABR26", "precio": 1535.0},
+  {"fecha": "2025-07-08", "contrato": "JUN26", "precio": 1580.0},
+  {"fecha": "2025-07-08", "contrato": "MAY26", "precio": 1559.0},
+  {"fecha": "2025-07-10", "contrato": "ABR26", "precio": 1547.0},
+  {"fecha": "2025-07-10", "contrato": "JUN26", "precio": 1590.0},
+  {"fecha": "2025-07-10", "contrato": "MAY26", "precio": 1568.0},
+  {"fecha": "2025-07-11", "contrato": "JUN26", "precio": 1582.0},
+  {"fecha": "2025-07-11", "contrato": "MAY26", "precio": 1560.0},
+  {"fecha": "2025-07-14", "contrato": "ABR26", "precio": 1540.0},
+  {"fecha": "2025-07-14", "contrato": "JUN26", "precio": 1585.0},
+  {"fecha": "2025-07-14", "contrato": "MAY26", "precio": 1560.0},
+  {"fecha": "2025-07-15", "contrato": "ABR26", "precio": 1544.5},
+  {"fecha": "2025-07-15", "contrato": "JUN26", "precio": 1596.0},
+  {"fecha": "2025-07-15", "contrato": "MAY26", "precio": 1567.0},
+  {"fecha": "2025-07-16", "contrato": "ABR26", "precio": 1546.0},
+  {"fecha": "2025-07-16", "contrato": "JUN26", "precio": 1600.0},
+  {"fecha": "2025-07-16", "contrato": "MAY26", "precio": 1570.0},
+  {"fecha": "2025-07-17", "contrato": "MAY26", "precio": 1577.5},
+  {"fecha": "2025-07-18", "contrato": "ABR26", "precio": 1572.5},
+  {"fecha": "2025-07-18", "contrato": "JUN26", "precio": 1635.0},
+  {"fecha": "2025-07-18", "contrato": "MAY26", "precio": 1602.0},
+  {"fecha": "2025-07-21", "contrato": "ABR26", "precio": 1578.5},
+  {"fecha": "2025-07-21", "contrato": "JUN26", "precio": 1635.0},
+  {"fecha": "2025-07-21", "contrato": "MAY26", "precio": 1600.0},
+  {"fecha": "2025-07-22", "contrato": "ABR26", "precio": 1577.0},
+  {"fecha": "2025-07-22", "contrato": "MAY26", "precio": 1597.5},
+  {"fecha": "2025-07-23", "contrato": "ABR26", "precio": 1555.0},
+  {"fecha": "2025-07-23", "contrato": "JUN26", "precio": 1610.0},
+  {"fecha": "2025-07-23", "contrato": "MAY26", "precio": 1580.0},
+  {"fecha": "2025-07-24", "contrato": "JUN26", "precio": 1610.0},
+  {"fecha": "2025-07-24", "contrato": "MAY26", "precio": 1580.0},
+  {"fecha": "2025-07-28", "contrato": "ABR26", "precio": 1585.0},
+  {"fecha": "2025-07-28", "contrato": "JUN26", "precio": 1644.5},
+  {"fecha": "2025-07-28", "contrato": "MAY26", "precio": 1610.0},
+  {"fecha": "2025-07-29", "contrato": "ABR26", "precio": 1585.0},
+  {"fecha": "2025-07-29", "contrato": "JUN26", "precio": 1637.0},
+  {"fecha": "2025-07-29", "contrato": "MAY26", "precio": 1610.0},
+  {"fecha": "2025-07-30", "contrato": "ABR26", "precio": 1599.5},
+  {"fecha": "2025-07-30", "contrato": "JUN26", "precio": 1649.5},
+  {"fecha": "2025-07-30", "contrato": "MAY26", "precio": 1620.0},
+  {"fecha": "2025-07-31", "contrato": "ABR26", "precio": 1641.0},
+  {"fecha": "2025-07-31", "contrato": "JUN26", "precio": 1690.0},
+  {"fecha": "2025-07-31", "contrato": "MAY26", "precio": 1663.0},
+  {"fecha": "2025-08-01", "contrato": "ABR26", "precio": 1630.0},
+  {"fecha": "2025-08-01", "contrato": "JUL26", "precio": 1709.5},
+  {"fecha": "2025-08-01", "contrato": "JUN26", "precio": 1680.0},
+  {"fecha": "2025-08-01", "contrato": "MAY26", "precio": 1650.0},
+  {"fecha": "2025-08-04", "contrato": "ABR26", "precio": 1618.0},
+  {"fecha": "2025-08-04", "contrato": "JUL26", "precio": 1695.0},
+  {"fecha": "2025-08-04", "contrato": "JUN26", "precio": 1666.0},
+  {"fecha": "2025-08-04", "contrato": "MAY26", "precio": 1640.0},
+  {"fecha": "2025-08-05", "contrato": "ABR26", "precio": 1600.0},
+  {"fecha": "2025-08-05", "contrato": "JUL26", "precio": 1670.0},
+  {"fecha": "2025-08-05", "contrato": "JUN26", "precio": 1649.0},
+  {"fecha": "2025-08-05", "contrato": "MAY26", "precio": 1623.0},
+  {"fecha": "2025-08-06", "contrato": "ABR26", "precio": 1609.0},
+  {"fecha": "2025-08-06", "contrato": "JUL26", "precio": 1680.0},
+  {"fecha": "2025-08-06", "contrato": "JUN26", "precio": 1655.0},
+  {"fecha": "2025-08-06", "contrato": "MAY26", "precio": 1629.0},
+  {"fecha": "2025-08-07", "contrato": "ABR26", "precio": 1617.0},
+  {"fecha": "2025-08-07", "contrato": "JUL26", "precio": 1697.0},
+  {"fecha": "2025-08-07", "contrato": "JUN26", "precio": 1665.0},
+  {"fecha": "2025-08-07", "contrato": "MAY26", "precio": 1637.0},
+  {"fecha": "2025-08-08", "contrato": "ABR26", "precio": 1615.0},
+  {"fecha": "2025-08-08", "contrato": "JUL26", "precio": 1699.5},
+  {"fecha": "2025-08-08", "contrato": "JUN26", "precio": 1669.5},
+  {"fecha": "2025-08-08", "contrato": "MAY26", "precio": 1635.0},
+  {"fecha": "2025-08-11", "contrato": "ABR26", "precio": 1617.0},
+  {"fecha": "2025-08-11", "contrato": "JUL26", "precio": 1699.0},
+  {"fecha": "2025-08-11", "contrato": "JUN26", "precio": 1670.0},
+  {"fecha": "2025-08-11", "contrato": "MAY26", "precio": 1639.0},
+  {"fecha": "2025-08-12", "contrato": "ABR26", "precio": 1619.5},
+  {"fecha": "2025-08-12", "contrato": "JUL26", "precio": 1699.5},
+  {"fecha": "2025-08-12", "contrato": "JUN26", "precio": 1670.5},
+  {"fecha": "2025-08-12", "contrato": "MAY26", "precio": 1639.5},
+  {"fecha": "2025-08-13", "contrato": "ABR26", "precio": 1607.0},
+  {"fecha": "2025-08-13", "contrato": "JUL26", "precio": 1690.0},
+  {"fecha": "2025-08-13", "contrato": "JUN26", "precio": 1661.0},
+  {"fecha": "2025-08-13", "contrato": "MAY26", "precio": 1630.0},
+  {"fecha": "2025-08-14", "contrato": "ABR26", "precio": 1607.0},
+  {"fecha": "2025-08-14", "contrato": "JUL26", "precio": 1690.0},
+  {"fecha": "2025-08-14", "contrato": "JUN26", "precio": 1661.0},
+  {"fecha": "2025-08-14", "contrato": "MAY26", "precio": 1633.0},
+  {"fecha": "2025-08-18", "contrato": "ABR26", "precio": 1607.0},
+  {"fecha": "2025-08-18", "contrato": "JUL26", "precio": 1690.0},
+  {"fecha": "2025-08-18", "contrato": "JUN26", "precio": 1661.0},
+  {"fecha": "2025-08-18", "contrato": "MAY26", "precio": 1633.0},
+  {"fecha": "2025-08-19", "contrato": "ABR26", "precio": 1613.0},
+  {"fecha": "2025-08-19", "contrato": "JUN26", "precio": 1665.0},
+  {"fecha": "2025-08-19", "contrato": "MAY26", "precio": 1636.5},
+  {"fecha": "2025-08-20", "contrato": "ABR26", "precio": 1618.0},
+  {"fecha": "2025-08-20", "contrato": "JUN26", "precio": 1675.5},
+  {"fecha": "2025-08-20", "contrato": "MAY26", "precio": 1647.0},
+  {"fecha": "2025-08-21", "contrato": "ABR26", "precio": 1641.5},
+  {"fecha": "2025-08-21", "contrato": "JUL26", "precio": 1740.0},
+  {"fecha": "2025-08-21", "contrato": "JUN26", "precio": 1709.5},
+  {"fecha": "2025-08-21", "contrato": "MAY26", "precio": 1672.0},
+  {"fecha": "2025-08-22", "contrato": "ABR26", "precio": 1648.0},
+  {"fecha": "2025-08-22", "contrato": "JUL26", "precio": 1745.0},
+  {"fecha": "2025-08-22", "contrato": "JUN26", "precio": 1713.0},
+  {"fecha": "2025-08-22", "contrato": "MAY26", "precio": 1675.5},
+  {"fecha": "2025-08-25", "contrato": "ABR26", "precio": 1665.0},
+  {"fecha": "2025-08-25", "contrato": "JUL26", "precio": 1765.0},
+  {"fecha": "2025-08-25", "contrato": "JUN26", "precio": 1730.0},
+  {"fecha": "2025-08-25", "contrato": "MAY26", "precio": 1692.5},
+  {"fecha": "2025-08-26", "contrato": "ABR26", "precio": 1667.0},
+  {"fecha": "2025-08-26", "contrato": "JUL26", "precio": 1764.5},
+  {"fecha": "2025-08-26", "contrato": "JUN26", "precio": 1729.5},
+  {"fecha": "2025-08-26", "contrato": "MAY26", "precio": 1693.0},
+  {"fecha": "2025-08-27", "contrato": "ABR26", "precio": 1664.0},
+  {"fecha": "2025-08-27", "contrato": "JUN26", "precio": 1724.0},
+  {"fecha": "2025-08-27", "contrato": "MAY26", "precio": 1692.0},
+  {"fecha": "2025-08-28", "contrato": "ABR26", "precio": 1648.0},
+  {"fecha": "2025-08-28", "contrato": "JUL26", "precio": 1745.5},
+  {"fecha": "2025-08-28", "contrato": "JUN26", "precio": 1710.5},
+  {"fecha": "2025-08-28", "contrato": "MAY26", "precio": 1678.5},
+  {"fecha": "2025-08-29", "contrato": "ABR26", "precio": 1651.0},
+  {"fecha": "2025-08-29", "contrato": "JUL26", "precio": 1757.0},
+  {"fecha": "2025-08-29", "contrato": "JUN26", "precio": 1719.0},
+  {"fecha": "2025-08-29", "contrato": "MAY26", "precio": 1681.0},
+  {"fecha": "2025-09-01", "contrato": "ABR26", "precio": 1667.5},
+  {"fecha": "2025-09-01", "contrato": "AGO26", "precio": 1811.0},
+  {"fecha": "2025-09-01", "contrato": "JUL26", "precio": 1773.0},
+  {"fecha": "2025-09-01", "contrato": "JUN26", "precio": 1735.0},
+  {"fecha": "2025-09-01", "contrato": "MAY26", "precio": 1695.0},
+  {"fecha": "2025-09-02", "contrato": "ABR26", "precio": 1665.5},
+  {"fecha": "2025-09-02", "contrato": "JUL26", "precio": 1775.0},
+  {"fecha": "2025-09-02", "contrato": "JUN26", "precio": 1737.0},
+  {"fecha": "2025-09-02", "contrato": "MAY26", "precio": 1697.0},
+  {"fecha": "2025-09-03", "contrato": "ABR26", "precio": 1668.0},
+  {"fecha": "2025-09-03", "contrato": "JUL26", "precio": 1775.0},
+  {"fecha": "2025-09-03", "contrato": "JUN26", "precio": 1736.5},
+  {"fecha": "2025-09-03", "contrato": "MAY26", "precio": 1698.0},
+  {"fecha": "2025-09-04", "contrato": "ABR26", "precio": 1674.5},
+  {"fecha": "2025-09-04", "contrato": "AGO26", "precio": 1811.0},
+  {"fecha": "2025-09-04", "contrato": "JUL26", "precio": 1782.0},
+  {"fecha": "2025-09-04", "contrato": "JUN26", "precio": 1744.0},
+  {"fecha": "2025-09-04", "contrato": "MAY26", "precio": 1706.5},
+  {"fecha": "2025-09-05", "contrato": "ABR26", "precio": 1665.0},
+  {"fecha": "2025-09-05", "contrato": "AGO26", "precio": 1811.0},
+  {"fecha": "2025-09-05", "contrato": "JUL26", "precio": 1770.0},
+  {"fecha": "2025-09-05", "contrato": "JUN26", "precio": 1729.0},
+  {"fecha": "2025-09-05", "contrato": "MAY26", "precio": 1693.0},
+  {"fecha": "2025-09-08", "contrato": "ABR26", "precio": 1715.0},
+  {"fecha": "2025-09-08", "contrato": "AGO26", "precio": 1842.0},
+  {"fecha": "2025-09-08", "contrato": "JUL26", "precio": 1816.0},
+  {"fecha": "2025-09-08", "contrato": "JUN26", "precio": 1775.0},
+  {"fecha": "2025-09-08", "contrato": "MAY26", "precio": 1742.0},
+  {"fecha": "2025-09-09", "contrato": "ABR26", "precio": 1722.0},
+  {"fecha": "2025-09-09", "contrato": "AGO26", "precio": 1873.0},
+  {"fecha": "2025-09-09", "contrato": "JUL26", "precio": 1823.5},
+  {"fecha": "2025-09-09", "contrato": "JUN26", "precio": 1785.0},
+  {"fecha": "2025-09-09", "contrato": "MAY26", "precio": 1753.0},
+  {"fecha": "2025-09-10", "contrato": "ABR26", "precio": 1710.0},
+  {"fecha": "2025-09-10", "contrato": "AGO26", "precio": 1856.0},
+  {"fecha": "2025-09-10", "contrato": "JUL26", "precio": 1815.0},
+  {"fecha": "2025-09-10", "contrato": "JUN26", "precio": 1776.0},
+  {"fecha": "2025-09-10", "contrato": "MAY26", "precio": 1742.0},
+  {"fecha": "2025-09-11", "contrato": "ABR26", "precio": 1710.0},
+  {"fecha": "2025-09-11", "contrato": "AGO26", "precio": 1858.0},
+  {"fecha": "2025-09-11", "contrato": "JUL26", "precio": 1819.0},
+  {"fecha": "2025-09-11", "contrato": "JUN26", "precio": 1781.0},
+  {"fecha": "2025-09-11", "contrato": "MAY26", "precio": 1742.0},
+  {"fecha": "2025-09-12", "contrato": "ABR26", "precio": 1738.0},
+  {"fecha": "2025-09-12", "contrato": "AGO26", "precio": 1889.0},
+  {"fecha": "2025-09-12", "contrato": "JUN26", "precio": 1812.0},
+  {"fecha": "2025-09-12", "contrato": "MAY26", "precio": 1773.0},
+  {"fecha": "2025-09-15", "contrato": "ABR26", "precio": 1770.0},
+  {"fecha": "2025-09-15", "contrato": "AGO26", "precio": 1911.0},
+  {"fecha": "2025-09-15", "contrato": "JUN26", "precio": 1834.0},
+  {"fecha": "2025-09-15", "contrato": "MAY26", "precio": 1802.0},
+  {"fecha": "2025-09-16", "contrato": "ABR26", "precio": 1740.0},
+  {"fecha": "2025-09-16", "contrato": "AGO26", "precio": 1893.0},
+  {"fecha": "2025-09-16", "contrato": "JUL26", "precio": 1854.0},
+  {"fecha": "2025-09-16", "contrato": "JUN26", "precio": 1808.5},
+  {"fecha": "2025-09-16", "contrato": "MAY26", "precio": 1770.0},
+  {"fecha": "2025-09-17", "contrato": "ABR26", "precio": 1748.0},
+  {"fecha": "2025-09-17", "contrato": "AGO26", "precio": 1900.0},
+  {"fecha": "2025-09-17", "contrato": "JUL26", "precio": 1861.0},
+  {"fecha": "2025-09-17", "contrato": "JUN26", "precio": 1815.5},
+  {"fecha": "2025-09-17", "contrato": "MAY26", "precio": 1778.0},
+  {"fecha": "2025-09-18", "contrato": "ABR26", "precio": 1752.0},
+  {"fecha": "2025-09-18", "contrato": "AGO26", "precio": 1901.0},
+  {"fecha": "2025-09-18", "contrato": "JUL26", "precio": 1865.0},
+  {"fecha": "2025-09-18", "contrato": "JUN26", "precio": 1817.0},
+  {"fecha": "2025-09-18", "contrato": "MAY26", "precio": 1782.5},
+  {"fecha": "2025-09-19", "contrato": "ABR26", "precio": 1764.0},
+  {"fecha": "2025-09-19", "contrato": "AGO26", "precio": 1910.0},
+  {"fecha": "2025-09-19", "contrato": "JUL26", "precio": 1875.0},
+  {"fecha": "2025-09-19", "contrato": "JUN26", "precio": 1829.5},
+  {"fecha": "2025-09-19", "contrato": "MAY26", "precio": 1794.0},
+  {"fecha": "2025-09-22", "contrato": "ABR26", "precio": 1660.0},
+  {"fecha": "2025-09-22", "contrato": "AGO26", "precio": 1800.5},
+  {"fecha": "2025-09-22", "contrato": "JUL26", "precio": 1759.0},
+  {"fecha": "2025-09-22", "contrato": "JUN26", "precio": 1722.5},
+  {"fecha": "2025-09-22", "contrato": "MAY26", "precio": 1688.0},
+  {"fecha": "2025-09-23", "contrato": "ABR26", "precio": 1630.0},
+  {"fecha": "2025-09-23", "contrato": "AGO26", "precio": 1765.0},
+  {"fecha": "2025-09-23", "contrato": "JUL26", "precio": 1725.0},
+  {"fecha": "2025-09-23", "contrato": "JUN26", "precio": 1685.0},
+  {"fecha": "2025-09-23", "contrato": "MAY26", "precio": 1655.0},
+  {"fecha": "2025-09-24", "contrato": "ABR26", "precio": 1619.0},
+  {"fecha": "2025-09-24", "contrato": "JUN26", "precio": 1680.0},
+  {"fecha": "2025-09-24", "contrato": "MAY26", "precio": 1650.0},
+  {"fecha": "2025-09-25", "contrato": "ABR26", "precio": 1683.0},
+  {"fecha": "2025-09-25", "contrato": "JUL26", "precio": 1800.0},
+  {"fecha": "2025-09-25", "contrato": "JUN26", "precio": 1760.0},
+  {"fecha": "2025-09-25", "contrato": "MAY26", "precio": 1720.0},
+  {"fecha": "2025-09-26", "contrato": "ABR26", "precio": 1664.0},
+  {"fecha": "2025-09-26", "contrato": "JUN26", "precio": 1735.5},
+  {"fecha": "2025-09-26", "contrato": "MAY26", "precio": 1695.5},
+  {"fecha": "2025-09-29", "contrato": "ABR26", "precio": 1707.0},
+  {"fecha": "2025-09-29", "contrato": "JUL26", "precio": 1815.0},
+  {"fecha": "2025-09-29", "contrato": "JUN26", "precio": 1775.0},
+  {"fecha": "2025-09-29", "contrato": "MAY26", "precio": 1737.5},
+  {"fecha": "2025-09-30", "contrato": "ABR26", "precio": 1755.0},
+  {"fecha": "2025-09-30", "contrato": "JUN26", "precio": 1821.0},
+  {"fecha": "2025-09-30", "contrato": "MAY26", "precio": 1785.0},
+  {"fecha": "2025-10-01", "contrato": "ABR26", "precio": 1740.0},
+  {"fecha": "2025-10-01", "contrato": "AGO26", "precio": 1890.0},
+  {"fecha": "2025-10-01", "contrato": "JUL26", "precio": 1850.0},
+  {"fecha": "2025-10-01", "contrato": "JUN26", "precio": 1807.0},
+  {"fecha": "2025-10-01", "contrato": "MAY26", "precio": 1770.0},
+  {"fecha": "2025-10-01", "contrato": "SEP26", "precio": 1930.0},
+  {"fecha": "2025-10-02", "contrato": "ABR26", "precio": 1715.0},
+  {"fecha": "2025-10-02", "contrato": "JUL26", "precio": 1830.0},
+  {"fecha": "2025-10-02", "contrato": "JUN26", "precio": 1780.0},
+  {"fecha": "2025-10-02", "contrato": "MAY26", "precio": 1740.0},
+  {"fecha": "2025-10-03", "contrato": "ABR26", "precio": 1705.0},
+  {"fecha": "2025-10-03", "contrato": "AGO26", "precio": 1848.0},
+  {"fecha": "2025-10-03", "contrato": "JUL26", "precio": 1808.0},
+  {"fecha": "2025-10-03", "contrato": "JUN26", "precio": 1773.0},
+  {"fecha": "2025-10-03", "contrato": "MAY26", "precio": 1735.0},
+  {"fecha": "2025-10-06", "contrato": "ABR26", "precio": 1732.0},
+  {"fecha": "2025-10-06", "contrato": "JUN26", "precio": 1795.0},
+  {"fecha": "2025-10-06", "contrato": "MAY26", "precio": 1760.0},
+  {"fecha": "2025-10-07", "contrato": "ABR26", "precio": 1742.0},
+  {"fecha": "2025-10-07", "contrato": "JUL26", "precio": 1860.0},
+  {"fecha": "2025-10-07", "contrato": "JUN26", "precio": 1815.0},
+  {"fecha": "2025-10-07", "contrato": "MAY26", "precio": 1773.0},
+  {"fecha": "2025-10-08", "contrato": "ABR26", "precio": 1741.5},
+  {"fecha": "2025-10-08", "contrato": "AGO26", "precio": 1900.0},
+  {"fecha": "2025-10-08", "contrato": "JUL26", "precio": 1857.5},
+  {"fecha": "2025-10-08", "contrato": "JUN26", "precio": 1810.0},
+  {"fecha": "2025-10-08", "contrato": "MAY26", "precio": 1770.0},
+  {"fecha": "2025-10-09", "contrato": "AGO26", "precio": 1880.0},
+  {"fecha": "2025-10-09", "contrato": "JUL26", "precio": 1837.5},
+  {"fecha": "2025-10-09", "contrato": "JUN26", "precio": 1790.0},
+  {"fecha": "2025-10-09", "contrato": "MAY26", "precio": 1755.0},
+  {"fecha": "2025-10-09", "contrato": "SEP26", "precio": 1920.0},
+  {"fecha": "2025-10-13", "contrato": "ABR26", "precio": 1627.5},
+  {"fecha": "2025-10-13", "contrato": "AGO26", "precio": 1750.0},
+  {"fecha": "2025-10-13", "contrato": "JUL26", "precio": 1715.5},
+  {"fecha": "2025-10-13", "contrato": "JUN26", "precio": 1685.0},
+  {"fecha": "2025-10-13", "contrato": "MAY26", "precio": 1655.0},
+  {"fecha": "2025-10-14", "contrato": "ABR26", "precio": 1659.0},
+  {"fecha": "2025-10-14", "contrato": "JUL26", "precio": 1750.0},
+  {"fecha": "2025-10-14", "contrato": "JUN26", "precio": 1718.0},
+  {"fecha": "2025-10-14", "contrato": "MAY26", "precio": 1690.0},
+  {"fecha": "2025-10-15", "contrato": "ABR26", "precio": 1675.0},
+  {"fecha": "2025-10-15", "contrato": "JUN26", "precio": 1742.0},
+  {"fecha": "2025-10-15", "contrato": "MAY26", "precio": 1712.0},
+  {"fecha": "2025-10-15", "contrato": "SEP26", "precio": 1843.0},
+  {"fecha": "2025-10-16", "contrato": "ABR26", "precio": 1698.0},
+  {"fecha": "2025-10-16", "contrato": "JUN26", "precio": 1765.0},
+  {"fecha": "2025-10-16", "contrato": "MAY26", "precio": 1733.0},
+  {"fecha": "2025-10-17", "contrato": "ABR26", "precio": 1739.5},
+  {"fecha": "2025-10-17", "contrato": "JUN26", "precio": 1799.0},
+  {"fecha": "2025-10-17", "contrato": "MAY26", "precio": 1769.0},
+  {"fecha": "2025-10-20", "contrato": "ABR26", "precio": 1755.0},
+  {"fecha": "2025-10-20", "contrato": "JUL26", "precio": 1847.0},
+  {"fecha": "2025-10-20", "contrato": "JUN26", "precio": 1815.0},
+  {"fecha": "2025-10-20", "contrato": "MAY26", "precio": 1784.0},
+  {"fecha": "2025-10-20", "contrato": "SEP26", "precio": 1916.0},
+  {"fecha": "2025-10-21", "contrato": "ABR26", "precio": 1760.5},
+  {"fecha": "2025-10-21", "contrato": "AGO26", "precio": 1904.5},
+  {"fecha": "2025-10-21", "contrato": "JUL26", "precio": 1870.0},
+  {"fecha": "2025-10-21", "contrato": "JUN26", "precio": 1835.5},
+  {"fecha": "2025-10-21", "contrato": "MAY26", "precio": 1795.5},
+  {"fecha": "2025-10-21", "contrato": "SEP26", "precio": 1940.0},
+  {"fecha": "2025-10-22", "contrato": "ABR26", "precio": 1739.5},
+  {"fecha": "2025-10-22", "contrato": "JUN26", "precio": 1804.5},
+  {"fecha": "2025-10-22", "contrato": "MAY26", "precio": 1770.5},
+  {"fecha": "2025-10-22", "contrato": "SEP26", "precio": 1930.0},
+  {"fecha": "2025-10-23", "contrato": "ABR26", "precio": 1706.0},
+  {"fecha": "2025-10-23", "contrato": "JUL26", "precio": 1807.5},
+  {"fecha": "2025-10-23", "contrato": "JUN26", "precio": 1767.0},
+  {"fecha": "2025-10-23", "contrato": "MAY26", "precio": 1736.0},
+  {"fecha": "2025-10-23", "contrato": "SEP26", "precio": 1892.5},
+  {"fecha": "2025-10-24", "contrato": "ABR26", "precio": 1716.5},
+  {"fecha": "2025-10-24", "contrato": "JUN26", "precio": 1782.0},
+  {"fecha": "2025-10-24", "contrato": "MAY26", "precio": 1747.0},
+  {"fecha": "2025-10-24", "contrato": "SEP26", "precio": 1902.5},
+  {"fecha": "2025-10-27", "contrato": "ABR26", "precio": 1643.0},
+  {"fecha": "2025-10-27", "contrato": "AGO26", "precio": 1795.0},
+  {"fecha": "2025-10-27", "contrato": "JUL26", "precio": 1745.0},
+  {"fecha": "2025-10-27", "contrato": "JUN26", "precio": 1701.0},
+  {"fecha": "2025-10-27", "contrato": "MAY26", "precio": 1670.0},
+  {"fecha": "2025-10-28", "contrato": "ABR26", "precio": 1665.5},
+  {"fecha": "2025-10-28", "contrato": "AGO26", "precio": 1795.0},
+  {"fecha": "2025-10-28", "contrato": "JUN26", "precio": 1720.0},
+  {"fecha": "2025-10-28", "contrato": "MAY26", "precio": 1690.5},
+  {"fecha": "2025-10-29", "contrato": "ABR26", "precio": 1625.5},
+  {"fecha": "2025-10-29", "contrato": "AGO26", "precio": 1740.0},
+  {"fecha": "2025-10-29", "contrato": "JUL26", "precio": 1705.0},
+  {"fecha": "2025-10-29", "contrato": "JUN26", "precio": 1676.0},
+  {"fecha": "2025-10-29", "contrato": "MAY26", "precio": 1649.0},
+  {"fecha": "2025-10-29", "contrato": "SEP26", "precio": 1780.0},
+  {"fecha": "2025-10-30", "contrato": "ABR26", "precio": 1625.0},
+  {"fecha": "2025-10-30", "contrato": "AGO26", "precio": 1740.0},
+  {"fecha": "2025-10-30", "contrato": "JUL26", "precio": 1705.0},
+  {"fecha": "2025-10-30", "contrato": "JUN26", "precio": 1676.0},
+  {"fecha": "2025-10-30", "contrato": "MAY26", "precio": 1649.0},
+  {"fecha": "2025-10-31", "contrato": "ABR26", "precio": 1638.0},
+  {"fecha": "2025-10-31", "contrato": "AGO26", "precio": 1760.0},
+  {"fecha": "2025-10-31", "contrato": "JUL26", "precio": 1727.5},
+  {"fecha": "2025-10-31", "contrato": "JUN26", "precio": 1695.0},
+  {"fecha": "2025-10-31", "contrato": "MAY26", "precio": 1663.0},
+  {"fecha": "2025-11-03", "contrato": "ABR26", "precio": 1650.0},
+  {"fecha": "2025-11-03", "contrato": "JUL26", "precio": 1732.0},
+  {"fecha": "2025-11-03", "contrato": "JUN26", "precio": 1701.5},
+  {"fecha": "2025-11-03", "contrato": "MAY26", "precio": 1671.5},
+  {"fecha": "2025-11-04", "contrato": "ABR26", "precio": 1631.0},
+  {"fecha": "2025-11-04", "contrato": "JUN26", "precio": 1683.5},
+  {"fecha": "2025-11-04", "contrato": "MAY26", "precio": 1655.0},
+  {"fecha": "2025-11-05", "contrato": "ABR26", "precio": 1617.0},
+  {"fecha": "2025-11-05", "contrato": "JUN26", "precio": 1672.5},
+  {"fecha": "2025-11-05", "contrato": "MAY26", "precio": 1642.5},
+  {"fecha": "2025-11-05", "contrato": "SEP26", "precio": 1770.5},
+  {"fecha": "2025-11-06", "contrato": "JUL26", "precio": 1708.5},
+  {"fecha": "2025-11-06", "contrato": "MAY26", "precio": 1644.0},
+  {"fecha": "2025-11-07", "contrato": "ABR26", "precio": 1601.0},
+  {"fecha": "2025-11-07", "contrato": "JUL26", "precio": 1680.0},
+  {"fecha": "2025-11-07", "contrato": "JUN26", "precio": 1655.0},
+  {"fecha": "2025-11-07", "contrato": "MAY26", "precio": 1625.0},
+  {"fecha": "2025-11-10", "contrato": "ABR26", "precio": 1600.0},
+  {"fecha": "2025-11-10", "contrato": "AGO26", "precio": 1706.5},
+  {"fecha": "2025-11-10", "contrato": "JUL26", "precio": 1679.5},
+  {"fecha": "2025-11-10", "contrato": "JUN26", "precio": 1654.5},
+  {"fecha": "2025-11-10", "contrato": "MAY26", "precio": 1626.0},
+  {"fecha": "2025-11-11", "contrato": "ABR26", "precio": 1590.0},
+  {"fecha": "2025-11-11", "contrato": "JUL26", "precio": 1669.0},
+  {"fecha": "2025-11-11", "contrato": "JUN26", "precio": 1644.0},
+  {"fecha": "2025-11-11", "contrato": "MAY26", "precio": 1616.0},
+  {"fecha": "2025-11-12", "contrato": "ABR26", "precio": 1580.0},
+  {"fecha": "2025-11-12", "contrato": "JUL26", "precio": 1660.0},
+  {"fecha": "2025-11-12", "contrato": "JUN26", "precio": 1635.0},
+  {"fecha": "2025-11-12", "contrato": "MAY26", "precio": 1606.0},
+  {"fecha": "2025-11-13", "contrato": "ABR26", "precio": 1577.5},
+  {"fecha": "2025-11-13", "contrato": "JUN26", "precio": 1633.5},
+  {"fecha": "2025-11-13", "contrato": "MAY26", "precio": 1604.5},
+  {"fecha": "2025-11-14", "contrato": "ABR26", "precio": 1575.0},
+  {"fecha": "2025-11-14", "contrato": "JUN26", "precio": 1627.5},
+  {"fecha": "2025-11-14", "contrato": "MAY26", "precio": 1600.0},
+  {"fecha": "2025-11-14", "contrato": "OCT26", "precio": 1755.0},
+  {"fecha": "2025-11-17", "contrato": "ABR26", "precio": 1551.5},
+  {"fecha": "2025-11-17", "contrato": "AGO26", "precio": 1662.0},
+  {"fecha": "2025-11-17", "contrato": "JUN26", "precio": 1605.0},
+  {"fecha": "2025-11-17", "contrato": "MAY26", "precio": 1579.0},
+  {"fecha": "2025-11-17", "contrato": "SEP26", "precio": 1700.0},
+  {"fecha": "2025-11-18", "contrato": "ABR26", "precio": 1560.0},
+  {"fecha": "2025-11-18", "contrato": "JUN26", "precio": 1617.5},
+  {"fecha": "2025-11-18", "contrato": "MAY26", "precio": 1588.5},
+  {"fecha": "2025-11-18", "contrato": "OCT26", "precio": 1730.0},
+  {"fecha": "2025-11-18", "contrato": "SEP26", "precio": 1702.0},
+  {"fecha": "2025-11-19", "contrato": "ABR26", "precio": 1575.0},
+  {"fecha": "2025-11-19", "contrato": "JUL26", "precio": 1661.0},
+  {"fecha": "2025-11-19", "contrato": "JUN26", "precio": 1633.0},
+  {"fecha": "2025-11-19", "contrato": "MAY26", "precio": 1603.5},
+  {"fecha": "2025-11-19", "contrato": "OCT26", "precio": 1748.5},
+  {"fecha": "2025-11-20", "contrato": "ABR26", "precio": 1591.0},
+  {"fecha": "2025-11-20", "contrato": "JUN26", "precio": 1648.0},
+  {"fecha": "2025-11-20", "contrato": "MAY26", "precio": 1618.0},
+  {"fecha": "2025-11-25", "contrato": "ABR26", "precio": 1610.0},
+  {"fecha": "2025-11-25", "contrato": "JUL26", "precio": 1699.0},
+  {"fecha": "2025-11-25", "contrato": "JUN26", "precio": 1670.0},
+  {"fecha": "2025-11-25", "contrato": "MAY26", "precio": 1637.0},
+  {"fecha": "2025-11-26", "contrato": "ABR26", "precio": 1619.5},
+  {"fecha": "2025-11-26", "contrato": "JUN26", "precio": 1674.5},
+  {"fecha": "2025-11-26", "contrato": "MAY26", "precio": 1645.5},
+  {"fecha": "2025-11-27", "contrato": "ABR26", "precio": 1618.0},
+  {"fecha": "2025-11-27", "contrato": "JUN26", "precio": 1680.0},
+  {"fecha": "2025-11-27", "contrato": "MAY26", "precio": 1646.0},
+  {"fecha": "2025-11-27", "contrato": "OCT26", "precio": 1796.5},
+  {"fecha": "2025-11-27", "contrato": "SEP26", "precio": 1768.5},
+  {"fecha": "2025-11-28", "contrato": "ABR26", "precio": 1612.0},
+  {"fecha": "2025-11-28", "contrato": "JUL26", "precio": 1705.0},
+  {"fecha": "2025-11-28", "contrato": "JUN26", "precio": 1673.5},
+  {"fecha": "2025-11-28", "contrato": "MAY26", "precio": 1643.5},
+  {"fecha": "2025-12-01", "contrato": "ABR26", "precio": 1605.0},
+  {"fecha": "2025-12-01", "contrato": "JUN26", "precio": 1666.5},
+  {"fecha": "2025-12-01", "contrato": "MAY26", "precio": 1635.0},
+  {"fecha": "2025-12-02", "contrato": "ABR26", "precio": 1599.0},
+  {"fecha": "2025-12-02", "contrato": "JUN26", "precio": 1662.0},
+  {"fecha": "2025-12-02", "contrato": "MAY26", "precio": 1631.5},
+  {"fecha": "2025-12-02", "contrato": "OCT26", "precio": 1782.5},
+  {"fecha": "2025-12-02", "contrato": "SEP26", "precio": 1753.5},
+  {"fecha": "2025-12-03", "contrato": "ABR26", "precio": 1594.0},
+  {"fecha": "2025-12-03", "contrato": "JUN26", "precio": 1656.5},
+  {"fecha": "2025-12-03", "contrato": "MAY26", "precio": 1624.0},
+  {"fecha": "2025-12-04", "contrato": "ABR26", "precio": 1587.5},
+  {"fecha": "2025-12-04", "contrato": "JUL26", "precio": 1682.5},
+  {"fecha": "2025-12-04", "contrato": "JUN26", "precio": 1651.0},
+  {"fecha": "2025-12-04", "contrato": "MAY26", "precio": 1616.0},
+  {"fecha": "2025-12-04", "contrato": "NOV26", "precio": 1805.5},
+  {"fecha": "2025-12-05", "contrato": "ABR26", "precio": 1573.0},
+  {"fecha": "2025-12-05", "contrato": "JUL26", "precio": 1666.5},
+  {"fecha": "2025-12-05", "contrato": "JUN26", "precio": 1635.0},
+  {"fecha": "2025-12-05", "contrato": "MAY26", "precio": 1601.0},
+  {"fecha": "2025-12-09", "contrato": "ABR26", "precio": 1566.0},
+  {"fecha": "2025-12-09", "contrato": "JUN26", "precio": 1627.0},
+  {"fecha": "2025-12-09", "contrato": "MAY26", "precio": 1594.5},
+  {"fecha": "2025-12-10", "contrato": "ABR26", "precio": 1563.5},
+  {"fecha": "2025-12-10", "contrato": "JUN26", "precio": 1621.5},
+  {"fecha": "2025-12-10", "contrato": "MAY26", "precio": 1592.0},
+  {"fecha": "2025-12-10", "contrato": "SEP26", "precio": 1720.0},
+  {"fecha": "2025-12-11", "contrato": "ABR26", "precio": 1566.5},
+  {"fecha": "2025-12-11", "contrato": "AGO26", "precio": 1688.5},
+  {"fecha": "2025-12-11", "contrato": "JUL26", "precio": 1656.5},
+  {"fecha": "2025-12-11", "contrato": "JUN26", "precio": 1625.0},
+  {"fecha": "2025-12-11", "contrato": "MAY26", "precio": 1596.0},
+  {"fecha": "2025-12-12", "contrato": "ABR26", "precio": 1573.0},
+  {"fecha": "2025-12-12", "contrato": "JUN26", "precio": 1631.0},
+  {"fecha": "2025-12-12", "contrato": "MAY26", "precio": 1600.5},
+  {"fecha": "2025-12-12", "contrato": "SEP26", "precio": 1726.0},
+  {"fecha": "2025-12-15", "contrato": "ABR26", "precio": 1572.0},
+  {"fecha": "2025-12-15", "contrato": "JUN26", "precio": 1633.0},
+  {"fecha": "2025-12-15", "contrato": "MAY26", "precio": 1601.0},
+  {"fecha": "2025-12-15", "contrato": "NOV26", "precio": 1789.0},
+  {"fecha": "2025-12-15", "contrato": "SEP26", "precio": 1728.0},
+  {"fecha": "2025-12-16", "contrato": "ABR26", "precio": 1589.5},
+  {"fecha": "2025-12-16", "contrato": "AGO26", "precio": 1722.0},
+  {"fecha": "2025-12-16", "contrato": "JUL26", "precio": 1690.0},
+  {"fecha": "2025-12-16", "contrato": "JUN26", "precio": 1656.0},
+  {"fecha": "2025-12-16", "contrato": "MAY26", "precio": 1621.5},
+  {"fecha": "2025-12-17", "contrato": "ABR26", "precio": 1587.5},
+  {"fecha": "2025-12-17", "contrato": "JUN26", "precio": 1653.5},
+  {"fecha": "2025-12-17", "contrato": "MAY26", "precio": 1619.0},
+  {"fecha": "2025-12-18", "contrato": "ABR26", "precio": 1585.5},
+  {"fecha": "2025-12-18", "contrato": "AGO26", "precio": 1717.0},
+  {"fecha": "2025-12-18", "contrato": "JUL26", "precio": 1685.0},
+  {"fecha": "2025-12-18", "contrato": "JUN26", "precio": 1650.0},
+  {"fecha": "2025-12-18", "contrato": "MAY26", "precio": 1618.0},
+  {"fecha": "2025-12-19", "contrato": "ABR26", "precio": 1584.0},
+  {"fecha": "2025-12-19", "contrato": "AGO26", "precio": 1717.0},
+  {"fecha": "2025-12-19", "contrato": "JUL26", "precio": 1682.5},
+  {"fecha": "2025-12-19", "contrato": "JUN26", "precio": 1647.5},
+  {"fecha": "2025-12-19", "contrato": "MAY26", "precio": 1615.5},
+  {"fecha": "2025-12-19", "contrato": "SEP26", "precio": 1750.0},
+  {"fecha": "2025-12-22", "contrato": "ABR26", "precio": 1584.5},
+  {"fecha": "2025-12-22", "contrato": "JUN26", "precio": 1652.5},
+  {"fecha": "2025-12-22", "contrato": "MAY26", "precio": 1616.0},
+  {"fecha": "2025-12-23", "contrato": "ABR26", "precio": 1585.0},
+  {"fecha": "2025-12-23", "contrato": "JUN26", "precio": 1653.0},
+  {"fecha": "2025-12-23", "contrato": "MAY26", "precio": 1616.0},
+  {"fecha": "2025-12-23", "contrato": "OCT26", "precio": 1785.5},
+  {"fecha": "2025-12-26", "contrato": "ABR26", "precio": 1585.0},
+  {"fecha": "2025-12-26", "contrato": "JUN26", "precio": 1652.0},
+  {"fecha": "2025-12-26", "contrato": "MAY26", "precio": 1616.5},
+  {"fecha": "2025-12-29", "contrato": "ABR26", "precio": 1586.5},
+  {"fecha": "2025-12-29", "contrato": "JUL26", "precio": 1689.5},
+  {"fecha": "2025-12-29", "contrato": "JUN26", "precio": 1654.5},
+  {"fecha": "2025-12-29", "contrato": "MAY26", "precio": 1619.0},
+  {"fecha": "2025-12-30", "contrato": "ABR26", "precio": 1605.0},
+  {"fecha": "2025-12-30", "contrato": "AGO26", "precio": 1748.0},
+  {"fecha": "2025-12-30", "contrato": "JUL26", "precio": 1709.0},
+  {"fecha": "2025-12-30", "contrato": "JUN26", "precio": 1671.0},
+  {"fecha": "2025-12-30", "contrato": "MAY26", "precio": 1635.5},
+  {"fecha": "2025-12-30", "contrato": "SEP26", "precio": 1785.0},
+  {"fecha": "2026-01-02", "contrato": "ABR26", "precio": 1624.0},
+  {"fecha": "2026-01-02", "contrato": "AGO26", "precio": 1780.0},
+  {"fecha": "2026-01-02", "contrato": "JUL26", "precio": 1740.0},
+  {"fecha": "2026-01-02", "contrato": "JUN26", "precio": 1698.0},
+  {"fecha": "2026-01-02", "contrato": "MAY26", "precio": 1659.0},
+  {"fecha": "2026-01-02", "contrato": "OCT26", "precio": 1860.0},
+  {"fecha": "2026-01-05", "contrato": "ABR26", "precio": 1595.0},
+  {"fecha": "2026-01-05", "contrato": "AGO26", "precio": 1746.0},
+  {"fecha": "2026-01-05", "contrato": "JUL26", "precio": 1706.0},
+  {"fecha": "2026-01-05", "contrato": "JUN26", "precio": 1666.0},
+  {"fecha": "2026-01-05", "contrato": "MAY26", "precio": 1629.0},
+  {"fecha": "2026-01-05", "contrato": "OCT26", "precio": 1826.0},
+  {"fecha": "2026-01-06", "contrato": "ABR26", "precio": 1596.5},
+  {"fecha": "2026-01-06", "contrato": "AGO26", "precio": 1750.0},
+  {"fecha": "2026-01-06", "contrato": "JUL26", "precio": 1709.0},
+  {"fecha": "2026-01-06", "contrato": "JUN26", "precio": 1667.5},
+  {"fecha": "2026-01-06", "contrato": "MAY26", "precio": 1630.0},
+  {"fecha": "2026-01-06", "contrato": "OCT26", "precio": 1830.0},
+  {"fecha": "2026-01-07", "contrato": "ABR26", "precio": 1592.5},
+  {"fecha": "2026-01-07", "contrato": "JUL26", "precio": 1704.0},
+  {"fecha": "2026-01-07", "contrato": "JUN26", "precio": 1665.0},
+  {"fecha": "2026-01-07", "contrato": "MAY26", "precio": 1628.0},
+  {"fecha": "2026-01-08", "contrato": "ABR26", "precio": 1594.5},
+  {"fecha": "2026-01-08", "contrato": "AGO26", "precio": 1743.0},
+  {"fecha": "2026-01-08", "contrato": "DIC26", "precio": 1895.0},
+  {"fecha": "2026-01-08", "contrato": "JUL26", "precio": 1702.0},
+  {"fecha": "2026-01-08", "contrato": "JUN26", "precio": 1664.0},
+  {"fecha": "2026-01-08", "contrato": "MAY26", "precio": 1629.5},
+  {"fecha": "2026-01-09", "contrato": "ABR26", "precio": 1595.5},
+  {"fecha": "2026-01-09", "contrato": "JUL26", "precio": 1701.0},
+  {"fecha": "2026-01-09", "contrato": "JUN26", "precio": 1664.5},
+  {"fecha": "2026-01-09", "contrato": "MAY26", "precio": 1628.0},
+  {"fecha": "2026-01-12", "contrato": "ABR26", "precio": 1593.5},
+  {"fecha": "2026-01-12", "contrato": "AGO26", "precio": 1735.0},
+  {"fecha": "2026-01-12", "contrato": "JUL26", "precio": 1700.0},
+  {"fecha": "2026-01-12", "contrato": "JUN26", "precio": 1663.0},
+  {"fecha": "2026-01-12", "contrato": "MAY26", "precio": 1626.0},
+  {"fecha": "2026-01-12", "contrato": "NOV26", "precio": 1849.0},
+  {"fecha": "2026-01-13", "contrato": "ABR26", "precio": 1588.5},
+  {"fecha": "2026-01-13", "contrato": "AGO26", "precio": 1725.5},
+  {"fecha": "2026-01-13", "contrato": "JUN26", "precio": 1655.5},
+  {"fecha": "2026-01-13", "contrato": "MAY26", "precio": 1621.5},
+  {"fecha": "2026-01-14", "contrato": "ABR26", "precio": 1583.0},
+  {"fecha": "2026-01-14", "contrato": "AGO26", "precio": 1721.0},
+  {"fecha": "2026-01-14", "contrato": "DIC26", "precio": 1879.0},
+  {"fecha": "2026-01-14", "contrato": "JUL26", "precio": 1686.0},
+  {"fecha": "2026-01-14", "contrato": "JUN26", "precio": 1652.5},
+  {"fecha": "2026-01-14", "contrato": "MAY26", "precio": 1616.0},
+  {"fecha": "2026-01-14", "contrato": "NOV26", "precio": 1841.0},
+  {"fecha": "2026-01-14", "contrato": "OCT26", "precio": 1798.0},
+  {"fecha": "2026-01-14", "contrato": "SEP26", "precio": 1759.0},
+  {"fecha": "2026-01-15", "contrato": "ABR26", "precio": 1572.5},
+  {"fecha": "2026-01-15", "contrato": "AGO26", "precio": 1717.0},
+  {"fecha": "2026-01-15", "contrato": "JUL26", "precio": 1682.0},
+  {"fecha": "2026-01-15", "contrato": "JUN26", "precio": 1644.0},
+  {"fecha": "2026-01-15", "contrato": "MAY26", "precio": 1607.0},
+  {"fecha": "2026-01-15", "contrato": "NOV26", "precio": 1837.0},
+  {"fecha": "2026-01-16", "contrato": "ABR26", "precio": 1566.0},
+  {"fecha": "2026-01-16", "contrato": "AGO26", "precio": 1706.0},
+  {"fecha": "2026-01-16", "contrato": "DIC26", "precio": 1855.0},
+  {"fecha": "2026-01-16", "contrato": "JUL26", "precio": 1670.0},
+  {"fecha": "2026-01-16", "contrato": "JUN26", "precio": 1635.5},
+  {"fecha": "2026-01-16", "contrato": "MAY26", "precio": 1600.5},
+  {"fecha": "2026-01-19", "contrato": "ABR26", "precio": 1567.0},
+  {"fecha": "2026-01-19", "contrato": "AGO26", "precio": 1705.0},
+  {"fecha": "2026-01-19", "contrato": "JUL26", "precio": 1670.0},
+  {"fecha": "2026-01-19", "contrato": "JUN26", "precio": 1636.5},
+  {"fecha": "2026-01-19", "contrato": "MAY26", "precio": 1601.5},
+  {"fecha": "2026-01-20", "contrato": "ABR26", "precio": 1562.5},
+  {"fecha": "2026-01-20", "contrato": "AGO26", "precio": 1707.0},
+  {"fecha": "2026-01-20", "contrato": "DIC26", "precio": 1865.0},
+  {"fecha": "2026-01-20", "contrato": "JUL26", "precio": 1672.0},
+  {"fecha": "2026-01-20", "contrato": "JUN26", "precio": 1634.5},
+  {"fecha": "2026-01-20", "contrato": "MAY26", "precio": 1598.5},
+  {"fecha": "2026-01-21", "contrato": "ABR26", "precio": 1559.5},
+  {"fecha": "2026-01-21", "contrato": "AGO26", "precio": 1706.0},
+  {"fecha": "2026-01-21", "contrato": "JUL26", "precio": 1671.0},
+  {"fecha": "2026-01-21", "contrato": "JUN26", "precio": 1632.0},
+  {"fecha": "2026-01-21", "contrato": "MAY26", "precio": 1593.5},
+  {"fecha": "2026-01-21", "contrato": "NOV26", "precio": 1819.0},
+  {"fecha": "2026-01-21", "contrato": "OCT26", "precio": 1779.0},
+  {"fecha": "2026-01-22", "contrato": "ABR26", "precio": 1546.5},
+  {"fecha": "2026-01-22", "contrato": "DIC26", "precio": 1850.0},
+  {"fecha": "2026-01-22", "contrato": "JUL26", "precio": 1655.0},
+  {"fecha": "2026-01-22", "contrato": "JUN26", "precio": 1617.0},
+  {"fecha": "2026-01-22", "contrato": "MAY26", "precio": 1579.0},
+  {"fecha": "2026-01-23", "contrato": "ABR26", "precio": 1549.0},
+  {"fecha": "2026-01-23", "contrato": "AGO26", "precio": 1695.0},
+  {"fecha": "2026-01-23", "contrato": "DIC26", "precio": 1850.0},
+  {"fecha": "2026-01-23", "contrato": "JUL26", "precio": 1658.0},
+  {"fecha": "2026-01-23", "contrato": "JUN26", "precio": 1620.0},
+  {"fecha": "2026-01-23", "contrato": "MAY26", "precio": 1582.0},
+  {"fecha": "2026-01-26", "contrato": "ABR26", "precio": 1550.0},
+  {"fecha": "2026-01-26", "contrato": "DIC26", "precio": 1850.0},
+  {"fecha": "2026-01-26", "contrato": "JUL26", "precio": 1659.0},
+  {"fecha": "2026-01-26", "contrato": "JUN26", "precio": 1621.0},
+  {"fecha": "2026-01-26", "contrato": "MAY26", "precio": 1584.0},
+  {"fecha": "2026-01-27", "contrato": "ABR26", "precio": 1544.0},
+  {"fecha": "2026-01-27", "contrato": "AGO26", "precio": 1686.5},
+  {"fecha": "2026-01-27", "contrato": "DIC26", "precio": 1825.0},
+  {"fecha": "2026-01-27", "contrato": "JUL26", "precio": 1652.0},
+  {"fecha": "2026-01-27", "contrato": "JUN26", "precio": 1614.0},
+  {"fecha": "2026-01-27", "contrato": "MAY26", "precio": 1577.0},
+  {"fecha": "2026-01-28", "contrato": "ABR26", "precio": 1546.0},
+  {"fecha": "2026-01-28", "contrato": "AGO26", "precio": 1684.0},
+  {"fecha": "2026-01-28", "contrato": "JUL26", "precio": 1649.0},
+  {"fecha": "2026-01-28", "contrato": "JUN26", "precio": 1612.0},
+  {"fecha": "2026-01-28", "contrato": "MAY26", "precio": 1575.0},
+  {"fecha": "2026-01-29", "contrato": "ABR26", "precio": 1549.0},
+  {"fecha": "2026-01-29", "contrato": "AGO26", "precio": 1685.0},
+  {"fecha": "2026-01-29", "contrato": "JUL26", "precio": 1655.0},
+  {"fecha": "2026-01-29", "contrato": "JUN26", "precio": 1615.5},
+  {"fecha": "2026-01-29", "contrato": "MAY26", "precio": 1580.0},
+  {"fecha": "2026-01-29", "contrato": "OCT26", "precio": 1754.0},
+  {"fecha": "2026-01-29", "contrato": "SEP26", "precio": 1724.0},
+  {"fecha": "2026-01-30", "contrato": "ABR26", "precio": 1549.0},
+  {"fecha": "2026-01-30", "contrato": "AGO26", "precio": 1688.0},
+  {"fecha": "2026-01-30", "contrato": "JUL26", "precio": 1654.0},
+  {"fecha": "2026-01-30", "contrato": "JUN26", "precio": 1618.0},
+  {"fecha": "2026-01-30", "contrato": "MAY26", "precio": 1582.0},
+  {"fecha": "2026-02-02", "contrato": "ABR26", "precio": 1553.5},
+  {"fecha": "2026-02-02", "contrato": "AGO26", "precio": 1692.0},
+  {"fecha": "2026-02-02", "contrato": "JUN26", "precio": 1622.0},
+  {"fecha": "2026-02-02", "contrato": "MAY26", "precio": 1585.5},
+  {"fecha": "2026-02-03", "contrato": "ABR26", "precio": 1548.0},
+  {"fecha": "2026-02-03", "contrato": "AGO26", "precio": 1688.0},
+  {"fecha": "2026-02-03", "contrato": "JUL26", "precio": 1655.0},
+  {"fecha": "2026-02-03", "contrato": "JUN26", "precio": 1620.5},
+  {"fecha": "2026-02-03", "contrato": "MAY26", "precio": 1582.0},
+  {"fecha": "2026-02-04", "contrato": "ABR26", "precio": 1545.0},
+  {"fecha": "2026-02-04", "contrato": "AGO26", "precio": 1686.0},
+  {"fecha": "2026-02-04", "contrato": "ENE27", "precio": 1855.0},
+  {"fecha": "2026-02-04", "contrato": "JUL26", "precio": 1652.0},
+  {"fecha": "2026-02-04", "contrato": "JUN26", "precio": 1616.0},
+  {"fecha": "2026-02-04", "contrato": "MAY26", "precio": 1579.0},
+  {"fecha": "2026-02-04", "contrato": "NOV26", "precio": 1790.0},
+  {"fecha": "2026-02-04", "contrato": "SEP26", "precio": 1720.0},
+  {"fecha": "2026-02-05", "contrato": "ABR26", "precio": 1539.0},
+  {"fecha": "2026-02-05", "contrato": "AGO26", "precio": 1680.0},
+  {"fecha": "2026-02-05", "contrato": "JUL26", "precio": 1645.0},
+  {"fecha": "2026-02-05", "contrato": "JUN26", "precio": 1609.5},
+  {"fecha": "2026-02-05", "contrato": "MAY26", "precio": 1572.0},
+  {"fecha": "2026-02-05", "contrato": "OCT26", "precio": 1750.0},
+  {"fecha": "2026-02-06", "contrato": "ABR26", "precio": 1524.5},
+  {"fecha": "2026-02-06", "contrato": "AGO26", "precio": 1666.0},
+  {"fecha": "2026-02-06", "contrato": "JUL26", "precio": 1630.0},
+  {"fecha": "2026-02-06", "contrato": "JUN26", "precio": 1593.0},
+  {"fecha": "2026-02-06", "contrato": "MAY26", "precio": 1557.0},
+  {"fecha": "2026-02-06", "contrato": "SEP26", "precio": 1700.0},
+  {"fecha": "2026-02-09", "contrato": "ABR26", "precio": 1502.5},
+  {"fecha": "2026-02-09", "contrato": "AGO26", "precio": 1645.0},
+  {"fecha": "2026-02-09", "contrato": "DIC26", "precio": 1790.0},
+  {"fecha": "2026-02-09", "contrato": "ENE27", "precio": 1825.0},
+  {"fecha": "2026-02-09", "contrato": "JUL26", "precio": 1609.0},
+  {"fecha": "2026-02-09", "contrato": "JUN26", "precio": 1571.5},
+  {"fecha": "2026-02-09", "contrato": "MAY26", "precio": 1535.5},
+  {"fecha": "2026-02-09", "contrato": "NOV26", "precio": 1752.0},
+  {"fecha": "2026-02-09", "contrato": "OCT26", "precio": 1716.0},
+  {"fecha": "2026-02-09", "contrato": "SEP26", "precio": 1680.0},
+  {"fecha": "2026-02-10", "contrato": "ABR26", "precio": 1487.5},
+  {"fecha": "2026-02-10", "contrato": "AGO26", "precio": 1622.0},
+  {"fecha": "2026-02-10", "contrato": "DIC26", "precio": 1766.5},
+  {"fecha": "2026-02-10", "contrato": "ENE27", "precio": 1801.5},
+  {"fecha": "2026-02-10", "contrato": "JUL26", "precio": 1586.0},
+  {"fecha": "2026-02-10", "contrato": "JUN26", "precio": 1551.5},
+  {"fecha": "2026-02-10", "contrato": "MAY26", "precio": 1517.5},
+  {"fecha": "2026-02-10", "contrato": "OCT26", "precio": 1692.5},
+  {"fecha": "2026-02-10", "contrato": "SEP26", "precio": 1659.0},
+  {"fecha": "2026-02-11", "contrato": "ABR26", "precio": 1489.0},
+  {"fecha": "2026-02-11", "contrato": "AGO26", "precio": 1626.5},
+  {"fecha": "2026-02-11", "contrato": "ENE27", "precio": 1810.0},
+  {"fecha": "2026-02-11", "contrato": "JUL26", "precio": 1590.0},
+  {"fecha": "2026-02-11", "contrato": "JUN26", "precio": 1556.5},
+  {"fecha": "2026-02-11", "contrato": "MAY26", "precio": 1522.0},
+  {"fecha": "2026-02-12", "contrato": "ABR26", "precio": 1481.0},
+  {"fecha": "2026-02-12", "contrato": "AGO26", "precio": 1617.0},
+  {"fecha": "2026-02-12", "contrato": "ENE27", "precio": 1790.0},
+  {"fecha": "2026-02-12", "contrato": "JUL26", "precio": 1582.0},
+  {"fecha": "2026-02-12", "contrato": "JUN26", "precio": 1547.5},
+  {"fecha": "2026-02-12", "contrato": "MAY26", "precio": 1512.5},
+  {"fecha": "2026-02-12", "contrato": "NOV26", "precio": 1720.0},
+  {"fecha": "2026-02-12", "contrato": "OCT26", "precio": 1685.0},
+  {"fecha": "2026-02-12", "contrato": "SEP26", "precio": 1655.0},
+  {"fecha": "2026-02-13", "contrato": "ABR26", "precio": 1486.0},
+  {"fecha": "2026-02-13", "contrato": "AGO26", "precio": 1620.0},
+  {"fecha": "2026-02-13", "contrato": "ENE27", "precio": 1799.0},
+  {"fecha": "2026-02-13", "contrato": "JUL26", "precio": 1586.0},
+  {"fecha": "2026-02-13", "contrato": "JUN26", "precio": 1551.5},
+  {"fecha": "2026-02-13", "contrato": "MAY26", "precio": 1518.0},
+  {"fecha": "2026-02-13", "contrato": "OCT26", "precio": 1690.0},
+  {"fecha": "2026-02-13", "contrato": "SEP26", "precio": 1657.0},
+  {"fecha": "2026-02-18", "contrato": "ABR26", "precio": 1476.5},
+  {"fecha": "2026-02-18", "contrato": "AGO26", "precio": 1613.0},
+  {"fecha": "2026-02-18", "contrato": "JUL26", "precio": 1579.0},
+  {"fecha": "2026-02-18", "contrato": "JUN26", "precio": 1543.5},
+  {"fecha": "2026-02-18", "contrato": "MAY26", "precio": 1509.0},
+  {"fecha": "2026-02-19", "contrato": "ABR26", "precio": 1472.0},
+  {"fecha": "2026-02-19", "contrato": "AGO26", "precio": 1613.0},
+  {"fecha": "2026-02-19", "contrato": "ENE27", "precio": 1790.0},
+  {"fecha": "2026-02-19", "contrato": "JUL26", "precio": 1575.0},
+  {"fecha": "2026-02-19", "contrato": "JUN26", "precio": 1541.5},
+  {"fecha": "2026-02-19", "contrato": "MAY26", "precio": 1505.0},
+  {"fecha": "2026-02-20", "contrato": "ABR26", "precio": 1458.0},
+  {"fecha": "2026-02-20", "contrato": "AGO26", "precio": 1599.0},
+  {"fecha": "2026-02-20", "contrato": "ENE27", "precio": 1780.0},
+  {"fecha": "2026-02-20", "contrato": "JUL26", "precio": 1561.0},
+  {"fecha": "2026-02-20", "contrato": "JUN26", "precio": 1528.0},
+  {"fecha": "2026-02-20", "contrato": "MAY26", "precio": 1491.5},
+  {"fecha": "2026-02-23", "contrato": "ABR26", "precio": 1443.0},
+  {"fecha": "2026-02-23", "contrato": "AGO26", "precio": 1583.0},
+  {"fecha": "2026-02-23", "contrato": "JUL26", "precio": 1547.0},
+  {"fecha": "2026-02-23", "contrato": "JUN26", "precio": 1510.0},
+  {"fecha": "2026-02-23", "contrato": "MAY26", "precio": 1476.0},
+  {"fecha": "2026-02-24", "contrato": "ABR26", "precio": 1452.0},
+  {"fecha": "2026-02-24", "contrato": "AGO26", "precio": 1585.0},
+  {"fecha": "2026-02-24", "contrato": "DIC26", "precio": 1719.0},
+  {"fecha": "2026-02-24", "contrato": "ENE27", "precio": 1759.0},
+  {"fecha": "2026-02-24", "contrato": "JUL26", "precio": 1551.0},
+  {"fecha": "2026-02-24", "contrato": "JUN26", "precio": 1517.0},
+  {"fecha": "2026-02-24", "contrato": "MAY26", "precio": 1484.0},
+  {"fecha": "2026-02-24", "contrato": "NOV26", "precio": 1684.0},
+  {"fecha": "2026-02-24", "contrato": "OCT26", "precio": 1649.0},
+  {"fecha": "2026-02-24", "contrato": "SEP26", "precio": 1618.5},
+  {"fecha": "2026-02-25", "contrato": "ABR26", "precio": 1470.0},
+  {"fecha": "2026-02-25", "contrato": "AGO26", "precio": 1600.0},
+  {"fecha": "2026-02-25", "contrato": "ENE27", "precio": 1770.0},
+  {"fecha": "2026-02-25", "contrato": "JUL26", "precio": 1570.0},
+  {"fecha": "2026-02-25", "contrato": "JUN26", "precio": 1535.0},
+  {"fecha": "2026-02-25", "contrato": "MAY26", "precio": 1501.5},
+  {"fecha": "2026-02-25", "contrato": "NOV26", "precio": 1699.5},
+  {"fecha": "2026-02-25", "contrato": "OCT26", "precio": 1667.0},
+  {"fecha": "2026-02-26", "contrato": "ABR26", "precio": 1478.0},
+  {"fecha": "2026-02-26", "contrato": "AGO26", "precio": 1611.0},
+  {"fecha": "2026-02-26", "contrato": "JUL26", "precio": 1579.0},
+  {"fecha": "2026-02-26", "contrato": "JUN26", "precio": 1544.0},
+  {"fecha": "2026-02-26", "contrato": "MAY26", "precio": 1510.0},
+  {"fecha": "2026-02-26", "contrato": "OCT26", "precio": 1678.0},
+  {"fecha": "2026-02-27", "contrato": "ABR26", "precio": 1465.5},
+  {"fecha": "2026-02-27", "contrato": "AGO26", "precio": 1600.0},
+  {"fecha": "2026-02-27", "contrato": "ENE27", "precio": 1772.5},
+  {"fecha": "2026-02-27", "contrato": "JUL26", "precio": 1565.0},
+  {"fecha": "2026-02-27", "contrato": "JUN26", "precio": 1532.0},
+  {"fecha": "2026-02-27", "contrato": "MAY26", "precio": 1495.5},
+  {"fecha": "2026-02-27", "contrato": "OCT26", "precio": 1668.5},
+  {"fecha": "2026-02-27", "contrato": "SEP26", "precio": 1635.0},
+  {"fecha": "2026-03-02", "contrato": "ABR26", "precio": 1455.0},
+  {"fecha": "2026-03-02", "contrato": "AGO26", "precio": 1585.0},
+  {"fecha": "2026-03-02", "contrato": "JUL26", "precio": 1551.5},
+  {"fecha": "2026-03-02", "contrato": "JUN26", "precio": 1518.5},
+  {"fecha": "2026-03-02", "contrato": "MAY26", "precio": 1485.0},
+  {"fecha": "2026-03-02", "contrato": "SEP26", "precio": 1620.0},
+  {"fecha": "2026-03-03", "contrato": "ABR26", "precio": 1479.0},
+  {"fecha": "2026-03-03", "contrato": "AGO26", "precio": 1609.5},
+  {"fecha": "2026-03-03", "contrato": "ENE27", "precio": 1780.0},
+  {"fecha": "2026-03-03", "contrato": "JUL26", "precio": 1578.5},
+  {"fecha": "2026-03-03", "contrato": "JUN26", "precio": 1547.0},
+  {"fecha": "2026-03-03", "contrato": "MAY26", "precio": 1511.5},
+  {"fecha": "2026-03-03", "contrato": "SEP26", "precio": 1642.0},
+  {"fecha": "2026-03-04", "contrato": "ABR26", "precio": 1459.0},
+  {"fecha": "2026-03-04", "contrato": "AGO26", "precio": 1595.0},
+  {"fecha": "2026-03-04", "contrato": "DIC26", "precio": 1735.0},
+  {"fecha": "2026-03-04", "contrato": "JUL26", "precio": 1559.0},
+  {"fecha": "2026-03-04", "contrato": "JUN26", "precio": 1525.0},
+  {"fecha": "2026-03-04", "contrato": "MAY26", "precio": 1491.0},
+  {"fecha": "2026-03-04", "contrato": "SEP26", "precio": 1630.0},
+  {"fecha": "2026-03-05", "contrato": "ABR26", "precio": 1466.0},
+  {"fecha": "2026-03-05", "contrato": "ENE27", "precio": 1780.5},
+  {"fecha": "2026-03-05", "contrato": "JUL26", "precio": 1566.5},
+  {"fecha": "2026-03-05", "contrato": "JUN26", "precio": 1532.5},
+  {"fecha": "2026-03-05", "contrato": "MAY26", "precio": 1498.0},
+  {"fecha": "2026-03-05", "contrato": "SEP26", "precio": 1638.0},
+  {"fecha": "2026-03-06", "contrato": "ABR26", "precio": 1472.0},
+  {"fecha": "2026-03-06", "contrato": "JUL26", "precio": 1574.5},
+  {"fecha": "2026-03-06", "contrato": "JUN26", "precio": 1540.5},
+  {"fecha": "2026-03-06", "contrato": "MAY26", "precio": 1505.0},
+  {"fecha": "2026-03-06", "contrato": "SEP26", "precio": 1646.0},
+  {"fecha": "2026-03-09", "contrato": "ABR26", "precio": 1472.5},
+  {"fecha": "2026-03-09", "contrato": "AGO26", "precio": 1610.5},
+  {"fecha": "2026-03-09", "contrato": "JUL26", "precio": 1575.0},
+  {"fecha": "2026-03-09", "contrato": "JUN26", "precio": 1542.0},
+  {"fecha": "2026-03-09", "contrato": "MAY26", "precio": 1506.5},
+  {"fecha": "2026-03-09", "contrato": "NOV26", "precio": 1717.0},
+  {"fecha": "2026-03-09", "contrato": "OCT26", "precio": 1681.0},
+  {"fecha": "2026-03-09", "contrato": "SEP26", "precio": 1646.0},
+  {"fecha": "2026-03-10", "contrato": "ABR26", "precio": 1451.5},
+  {"fecha": "2026-03-10", "contrato": "AGO26", "precio": 1589.0},
+  {"fecha": "2026-03-10", "contrato": "DIC26", "precio": 1730.5},
+  {"fecha": "2026-03-10", "contrato": "JUL26", "precio": 1553.5},
+  {"fecha": "2026-03-10", "contrato": "JUN26", "precio": 1518.5},
+  {"fecha": "2026-03-10", "contrato": "MAY26", "precio": 1483.0},
+  {"fecha": "2026-03-10", "contrato": "NOV26", "precio": 1695.5},
+  {"fecha": "2026-03-10", "contrato": "SEP26", "precio": 1624.5},
+  {"fecha": "2026-03-11", "contrato": "ABR26", "precio": 1444.5},
+  {"fecha": "2026-03-11", "contrato": "AGO26", "precio": 1584.0},
+  {"fecha": "2026-03-11", "contrato": "DIC26", "precio": 1725.0},
+  {"fecha": "2026-03-11", "contrato": "ENE27", "precio": 1762.5},
+  {"fecha": "2026-03-11", "contrato": "JUL26", "precio": 1550.0},
+  {"fecha": "2026-03-11", "contrato": "JUN26", "precio": 1514.0},
+  {"fecha": "2026-03-11", "contrato": "MAY26", "precio": 1477.5},
+  {"fecha": "2026-03-11", "contrato": "NOV26", "precio": 1690.0},
+  {"fecha": "2026-03-11", "contrato": "OCT26", "precio": 1655.0},
+  {"fecha": "2026-03-11", "contrato": "SEP26", "precio": 1618.0},
+  {"fecha": "2026-03-12", "contrato": "ABR26", "precio": 1445.5},
+  {"fecha": "2026-03-12", "contrato": "AGO26", "precio": 1586.0},
+  {"fecha": "2026-03-12", "contrato": "DIC26", "precio": 1726.0},
+  {"fecha": "2026-03-12", "contrato": "JUL26", "precio": 1552.5},
+  {"fecha": "2026-03-12", "contrato": "JUN26", "precio": 1516.0},
+  {"fecha": "2026-03-12", "contrato": "MAY26", "precio": 1479.0},
+  {"fecha": "2026-03-12", "contrato": "NOV26", "precio": 1691.0},
+  {"fecha": "2026-03-12", "contrato": "OCT26", "precio": 1657.0},
+  {"fecha": "2026-03-12", "contrato": "SEP26", "precio": 1620.0},
+  {"fecha": "2026-03-13", "contrato": "ABR26", "precio": 1446.0},
+  {"fecha": "2026-03-13", "contrato": "AGO26", "precio": 1584.5},
+  {"fecha": "2026-03-13", "contrato": "ENE27", "precio": 1760.0},
+  {"fecha": "2026-03-13", "contrato": "JUL26", "precio": 1551.0},
+  {"fecha": "2026-03-13", "contrato": "JUN26", "precio": 1515.0},
+  {"fecha": "2026-03-13", "contrato": "MAY26", "precio": 1478.5},
+  {"fecha": "2026-03-13", "contrato": "NOV26", "precio": 1690.0},
+  {"fecha": "2026-03-13", "contrato": "OCT26", "precio": 1655.0},
+  {"fecha": "2026-03-13", "contrato": "SEP26", "precio": 1620.0},
+  {"fecha": "2026-03-16", "contrato": "ABR26", "precio": 1440.0},
+  {"fecha": "2026-03-16", "contrato": "AGO26", "precio": 1575.0},
+  {"fecha": "2026-03-16", "contrato": "DIC26", "precio": 1715.5},
+  {"fecha": "2026-03-16", "contrato": "JUL26", "precio": 1542.0},
+  {"fecha": "2026-03-16", "contrato": "JUN26", "precio": 1507.0},
+  {"fecha": "2026-03-16", "contrato": "MAY26", "precio": 1472.0},
+  {"fecha": "2026-03-17", "contrato": "ABR26", "precio": 1438.5},
+  {"fecha": "2026-03-17", "contrato": "AGO26", "precio": 1572.0},
+  {"fecha": "2026-03-17", "contrato": "DIC26", "precio": 1708.5},
+  {"fecha": "2026-03-17", "contrato": "ENE27", "precio": 1743.5},
+  {"fecha": "2026-03-17", "contrato": "JUL26", "precio": 1537.5},
+  {"fecha": "2026-03-17", "contrato": "JUN26", "precio": 1504.5},
+  {"fecha": "2026-03-17", "contrato": "MAY26", "precio": 1470.0},
+  {"fecha": "2026-03-17", "contrato": "OCT26", "precio": 1642.0},
+  {"fecha": "2026-03-17", "contrato": "SEP26", "precio": 1607.5},
+  {"fecha": "2026-03-18", "contrato": "ABR26", "precio": 1437.0},
+  {"fecha": "2026-03-18", "contrato": "AGO26", "precio": 1572.0},
+  {"fecha": "2026-03-18", "contrato": "JUL26", "precio": 1536.5},
+  {"fecha": "2026-03-18", "contrato": "JUN26", "precio": 1503.0},
+  {"fecha": "2026-03-18", "contrato": "MAY26", "precio": 1468.0},
+  {"fecha": "2026-03-19", "contrato": "ABR26", "precio": 1436.5},
+  {"fecha": "2026-03-19", "contrato": "AGO26", "precio": 1574.0},
+  {"fecha": "2026-03-19", "contrato": "DIC26", "precio": 1711.0},
+  {"fecha": "2026-03-19", "contrato": "ENE27", "precio": 1745.0},
+  {"fecha": "2026-03-19", "contrato": "FEB27", "precio": 1772.0},
+  {"fecha": "2026-03-19", "contrato": "JUL26", "precio": 1537.5},
+  {"fecha": "2026-03-19", "contrato": "JUN26", "precio": 1503.0},
+  {"fecha": "2026-03-19", "contrato": "MAY26", "precio": 1467.5},
+  {"fecha": "2026-03-19", "contrato": "NOV26", "precio": 1680.0},
+  {"fecha": "2026-03-19", "contrato": "OCT26", "precio": 1645.0},
+  {"fecha": "2026-03-19", "contrato": "SEP26", "precio": 1609.0},
+  {"fecha": "2026-03-20", "contrato": "ABR26", "precio": 1429.0},
+  {"fecha": "2026-03-20", "contrato": "AGO26", "precio": 1562.5},
+  {"fecha": "2026-03-20", "contrato": "DIC26", "precio": 1696.0},
+  {"fecha": "2026-03-20", "contrato": "JUL26", "precio": 1527.5},
+  {"fecha": "2026-03-20", "contrato": "JUN26", "precio": 1493.5},
+  {"fecha": "2026-03-20", "contrato": "MAY26", "precio": 1459.5},
+  {"fecha": "2026-03-20", "contrato": "NOV26", "precio": 1665.0},
+  {"fecha": "2026-03-20", "contrato": "OCT26", "precio": 1631.0},
+  {"fecha": "2026-03-20", "contrato": "SEP26", "precio": 1596.0},
+  {"fecha": "2026-03-25", "contrato": "ABR26", "precio": 1412.5},
+  {"fecha": "2026-03-25", "contrato": "AGO26", "precio": 1543.0},
+  {"fecha": "2026-03-25", "contrato": "DIC26", "precio": 1685.0},
+  {"fecha": "2026-03-25", "contrato": "JUL26", "precio": 1509.5},
+  {"fecha": "2026-03-25", "contrato": "JUN26", "precio": 1476.0},
+  {"fecha": "2026-03-25", "contrato": "MAY26", "precio": 1442.0},
+  {"fecha": "2026-03-25", "contrato": "NOV26", "precio": 1649.0},
+  {"fecha": "2026-03-25", "contrato": "OCT26", "precio": 1615.0},
+  {"fecha": "2026-03-25", "contrato": "SEP26", "precio": 1580.0},
+  {"fecha": "2026-03-26", "contrato": "ABR26", "precio": 1402.0},
+  {"fecha": "2026-03-26", "contrato": "AGO26", "precio": 1531.0},
+  {"fecha": "2026-03-26", "contrato": "ENE27", "precio": 1705.0},
+  {"fecha": "2026-03-26", "contrato": "JUL26", "precio": 1497.5},
+  {"fecha": "2026-03-26", "contrato": "JUN26", "precio": 1464.0},
+  {"fecha": "2026-03-26", "contrato": "MAY26", "precio": 1430.5},
+  {"fecha": "2026-03-26", "contrato": "NOV26", "precio": 1635.0},
+  {"fecha": "2026-03-26", "contrato": "OCT26", "precio": 1598.5},
+  {"fecha": "2026-03-26", "contrato": "SEP26", "precio": 1565.0},
+  {"fecha": "2026-03-27", "contrato": "ABR26", "precio": 1414.5},
+  {"fecha": "2026-03-27", "contrato": "AGO26", "precio": 1540.5},
+  {"fecha": "2026-03-27", "contrato": "DIC26", "precio": 1677.0},
+  {"fecha": "2026-03-27", "contrato": "ENE27", "precio": 1711.0},
+  {"fecha": "2026-03-27", "contrato": "FEB27", "precio": 1741.0},
+  {"fecha": "2026-03-27", "contrato": "JUL26", "precio": 1507.5},
+  {"fecha": "2026-03-27", "contrato": "JUN26", "precio": 1475.0},
+  {"fecha": "2026-03-27", "contrato": "MAR26", "precio": 1388.5},
+  {"fecha": "2026-03-27", "contrato": "MAY26", "precio": 1443.0},
+  {"fecha": "2026-03-27", "contrato": "NOV26", "precio": 1641.0},
+  {"fecha": "2026-03-27", "contrato": "OCT26", "precio": 1607.5},
+  {"fecha": "2026-03-27", "contrato": "SEP26", "precio": 1574.0},
+  {"fecha": "2026-03-30", "contrato": "ABR26", "precio": 1423.5},
+  {"fecha": "2026-03-30", "contrato": "AGO26", "precio": 1547.0},
+  {"fecha": "2026-03-30", "contrato": "DIC26", "precio": 1680.0},
+  {"fecha": "2026-03-30", "contrato": "JUL26", "precio": 1515.0},
+  {"fecha": "2026-03-30", "contrato": "JUN26", "precio": 1482.5},
+  {"fecha": "2026-03-30", "contrato": "MAR26", "precio": 1398.0},
+  {"fecha": "2026-03-30", "contrato": "MAY26", "precio": 1451.0},
+  {"fecha": "2026-03-30", "contrato": "OCT26", "precio": 1613.0},
+  {"fecha": "2026-03-30", "contrato": "SEP26", "precio": 1579.5},
+  {"fecha": "2026-03-31", "contrato": "ABR26", "precio": 1410.0},
+  {"fecha": "2026-03-31", "contrato": "AGO26", "precio": 1533.0},
+  {"fecha": "2026-03-31", "contrato": "JUL26", "precio": 1500.5},
+  {"fecha": "2026-03-31", "contrato": "JUN26", "precio": 1468.0},
+  {"fecha": "2026-03-31", "contrato": "MAR26", "precio": 1382.8},
+  {"fecha": "2026-03-31", "contrato": "MAY26", "precio": 1436.5},
+  {"fecha": "2026-03-31", "contrato": "NOV26", "precio": 1633.5},
+  {"fecha": "2026-03-31", "contrato": "OCT26", "precio": 1600.0},
+  {"fecha": "2026-03-31", "contrato": "SEP26", "precio": 1565.0},
+  {"fecha": "2026-04-01", "contrato": "ABR26", "precio": 1416.0},
+  {"fecha": "2026-04-01", "contrato": "ABR26M", "precio": 1416.0},
+  {"fecha": "2026-04-01", "contrato": "AGO26", "precio": 1540.0},
+  {"fecha": "2026-04-01", "contrato": "DIC26", "precio": 1675.0},
+  {"fecha": "2026-04-01", "contrato": "JUL26", "precio": 1507.0},
+  {"fecha": "2026-04-01", "contrato": "JUN26", "precio": 1474.0},
+  {"fecha": "2026-04-01", "contrato": "JUN26M", "precio": 1474.0},
+  {"fecha": "2026-04-01", "contrato": "MAY26", "precio": 1442.5},
+  {"fecha": "2026-04-01", "contrato": "MAY26M", "precio": 1442.5},
+  {"fecha": "2026-04-01", "contrato": "SEP26", "precio": 1572.0},
+  {"fecha": "2026-04-01", "contrato": "SEP26M", "precio": 1572.0},
+  {"fecha": "2026-04-06", "contrato": "ABR26", "precio": 1412.0},
+  {"fecha": "2026-04-06", "contrato": "AGO26", "precio": 1533.0},
+  {"fecha": "2026-04-06", "contrato": "DIC26", "precio": 1670.0},
+  {"fecha": "2026-04-06", "contrato": "JUL26", "precio": 1501.5},
+  {"fecha": "2026-04-06", "contrato": "JUN26", "precio": 1468.5},
+  {"fecha": "2026-04-06", "contrato": "MAY26", "precio": 1437.5},
+  {"fecha": "2026-04-06", "contrato": "OCT26", "precio": 1601.0},
+  {"fecha": "2026-04-06", "contrato": "SEP26", "precio": 1565.0},
+  {"fecha": "2026-04-07", "contrato": "ABR26", "precio": 1414.0},
+  {"fecha": "2026-04-07", "contrato": "AGO26", "precio": 1535.0},
+  {"fecha": "2026-04-07", "contrato": "DIC26", "precio": 1667.0},
+  {"fecha": "2026-04-07", "contrato": "JUL26", "precio": 1503.0},
+  {"fecha": "2026-04-07", "contrato": "JUN26", "precio": 1470.0},
+  {"fecha": "2026-04-07", "contrato": "MAY26", "precio": 1439.5},
+  {"fecha": "2026-04-07", "contrato": "OCT26", "precio": 1603.0},
+  {"fecha": "2026-04-07", "contrato": "SEP26", "precio": 1568.5}
+];
+// ── AUTO_DATA_END ──
+
+// ─────────────────────────────────────────
+// SUPABASE
+// ─────────────────────────────────────────
+const SUPABASE_URL = 'https://nqohedqbgmxzxmddgjar.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xb2hlZHFiZ214enhtZGRnamFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NjA2OTYsImV4cCI6MjA5MTIzNjY5Nn0.4C11s_RaZF3yOPzWuKc2pp3h62WhANizmsgtLQquim4';
+
+const SB_HEADERS = {
+  'apikey': SUPABASE_KEY,
+  'Authorization': `Bearer ${SUPABASE_KEY}`,
+  'Content-Type': 'application/json',
+};
+
+async function sbFetch(path, options = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    ...options,
+    headers: { ...SB_HEADERS, ...(options.headers || {}) }
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Error ${res.status}: ${err}`);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+async function loadFromSupabase() {
+  const [cobData, cierData] = await Promise.all([
+    sbFetch('coberturas?select=*&order=id'),
+    sbFetch('cierres?select=*&order=fecha,contrato')
+  ]);
+  coberturas = (cobData || []).map(c => ({
+    id: c.id, fecha: c.fecha, contrato: c.contrato, lado: c.lado,
+    precio: parseFloat(c.precio), cantidad: c.cantidad, notas: c.notas || '',
+    cerrada: c.cerrada, fechaCierre: c.fecha_cierre
+  }));
+  cierres = (cierData || []).map(c => ({
+    id: c.id, fecha: c.fecha, contrato: c.contrato, precio: parseFloat(c.precio)
+  }));
+}
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+let coberturas = [];
+let cierres    = [];
+let chartInstance   = null;
+let historialCharts = {};
+let activasCharts   = {};
+let modalChart      = null;
+
+// ─────────────────────────────────────────
+// TABS
+// ─────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'coberturas')  renderCoberturas();
+  if (name === 'seguimiento') renderSeguimiento();
+  if (name === 'grafico')     { buildGraficoChecks(); renderGrafico(); }
+  if (name === 'cierres')     { populateContratoSelects(); renderCierres(); }
+  if (name === 'historial')   renderHistorial();
+}
+
+// ─────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────
+function fmtARS(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  const abs = Math.abs(n);
+  const formatted = abs.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (n < 0 ? '−' : '') + '$ ' + formatted;
+}
+function fmtPx(n) {
+  if (n === null || isNaN(n)) return '—';
+  return n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'alert alert-' + type;
+  setTimeout(() => { el.style.display = 'none'; el.className = 'alert'; }, 4000);
+}
+function fmtDate(d) {
+  // d = "YYYY-MM-DD"
+  const [y, m, day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+function getContratos() {
+  const set = new Set();
+  coberturas.forEach(c => set.add(c.contrato));
+  cierres.forEach(c => set.add(c.contrato));
+  return [...set].sort();
+}
+
+// ─────────────────────────────────────────
+// COBERTURAS — CRUD
+// ─────────────────────────────────────────
+async function agregarCobertura() {
+  const fecha    = document.getElementById('c-fecha').value;
+  const contrato = document.getElementById('c-contrato').value;
+  const lado     = document.getElementById('c-lado').value;
+  const precio   = parseFloat(document.getElementById('c-precio').value);
+  const cantidad = parseInt(document.getElementById('c-cantidad').value);
+  const notas    = document.getElementById('c-notas').value.trim();
+
+  if (!fecha || !contrato || !precio || !cantidad || precio <= 0 || cantidad <= 0) {
+    showAlert('alert-cobertura', '⚠️ Completá todos los campos obligatorios.', 'error');
+    return;
+  }
+  try {
+    const [nueva] = await sbFetch('coberturas', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify({ fecha, contrato, lado, precio, cantidad, notas, cerrada: false })
+    });
+    coberturas.push({ id: nueva.id, fecha, contrato, lado, precio, cantidad, notas, cerrada: false, fechaCierre: null });
+    renderCoberturas();
+    populateContratoSelects();
+    document.getElementById('c-precio').value = '';
+    document.getElementById('c-cantidad').value = '';
+    document.getElementById('c-notas').value = '';
+    showAlert('alert-cobertura', '✅ Cobertura registrada correctamente.', 'success');
+  } catch(e) {
+    showAlert('alert-cobertura', `❌ Error al guardar: ${e.message}`, 'error');
+  }
+}
+
+async function cerrarCobertura(id) {
+  const cob = coberturas.find(c => c.id === id);
+  if (!cob) return;
+  const hoy = new Date().toISOString().split('T')[0];
+  if (!confirm(`¿Cerrás la cobertura ${cob.contrato} del ${fmtDate(cob.fecha)}?\n\nVa a quedar guardada en el historial con fecha de cierre ${fmtDate(hoy)}.`)) return;
+  try {
+    await sbFetch(`coberturas?id=eq.${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ cerrada: true, fecha_cierre: hoy })
+    });
+    cob.cerrada = true; cob.fechaCierre = hoy;
+    renderCoberturas();
+    populateContratoSelects();
+  } catch(e) {
+    alert(`❌ Error al cerrar: ${e.message}`);
+  }
+}
+
+async function eliminarCobertura(id) {
+  if (!confirm('¿Eliminás esta cobertura permanentemente? Esta acción no se puede deshacer.')) return;
+  try {
+    await sbFetch(`coberturas?id=eq.${id}`, { method: 'DELETE' });
+    coberturas = coberturas.filter(c => c.id !== id);
+    renderCoberturas();
+    populateContratoSelects();
+  } catch(e) {
+    alert(`❌ Error al eliminar: ${e.message}`);
+  }
+}
+
+function renderCoberturas() {
+  // Destruir charts previos de activas para evitar memory leaks
+  Object.values(activasCharts).forEach(ch => ch.destroy());
+  activasCharts = {};
+
+  const tbody           = document.getElementById('body-coberturas');
+  const mostrarCerradas = document.getElementById('toggle-cerradas')?.checked;
+  const todasVisibles   = coberturas.filter(c => mostrarCerradas || !c.cerrada);
+  const visibles        = aplicarFiltroFecha(todasVisibles, c => c.fecha, 'coberturas');
+
+  syncFiltroBar('coberturas');
+  actualizarContadorFiltro('coberturas', visibles.length, todasVisibles.length, 'cobertura', 'coberturas');
+
+  if (!todasVisibles.length) {
+    const msg = coberturas.length
+      ? 'Todas las coberturas están cerradas. Activá "Mostrar coberturas cerradas" para verlas.'
+      : 'No hay coberturas registradas todavía.';
+    tbody.innerHTML = `<tr><td colspan="10">
+      <div class="empty"><div class="empty-icon">📋</div>
+      <p>${msg}</p></div></td></tr>`;
+    return;
+  }
+
+  if (!visibles.length) {
+    tbody.innerHTML = `<tr><td colspan="10">
+      <div class="empty"><div class="empty-icon">🔍</div>
+      <p>No hay coberturas en el período seleccionado.</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = visibles.map((c, i) => {
+    const activa = !c.cerrada;
+    const rowStyle    = activa ? '' : 'opacity:0.55;';
+    const estadoBadge = activa
+      ? `<span class="badge badge-compra" style="background:rgba(16,185,129,0.1);color:#34d399;border-color:rgba(16,185,129,0.3);">● Activa</span>`
+      : `<span class="badge badge-cerrada">✕ Cerrada ${fmtDate(c.fechaCierre)}</span>`;
+
+    // Botones con stopPropagation para no disparar el toggle al hacer clic
+    const acciones = activa
+      ? `<button class="btn btn-warning btn-sm" onclick="event.stopPropagation();cerrarCobertura(${c.id})" title="Cierra la posición y la guarda en el historial">🔒 Cerrar</button>
+         <button class="btn btn-danger btn-sm"  onclick="event.stopPropagation();eliminarCobertura(${c.id})" title="Eliminar definitivamente">🗑</button>`
+      : `<button class="btn btn-danger btn-sm"  onclick="event.stopPropagation();eliminarCobertura(${c.id})" title="Eliminar del historial">🗑</button>`;
+
+    const clickAttr   = activa ? `class="hist-row-clickable" onclick="toggleCoberturaActiva(${c.id})"` : '';
+    const chevron     = activa ? `<span class="chevron-icon" id="chev-activa-${c.id}">▶</span>` : '';
+
+    const mainRow = `
+      <tr ${clickAttr} style="${rowStyle}">
+        <td style="color:#475569;">${chevron}${i + 1}</td>
+        <td>${fmtDate(c.fecha)}</td>
+        <td><span class="contract-tag">${c.contrato}</span></td>
+        <td><span class="badge badge-${c.lado === 'V' ? 'venta' : 'compra'}">${c.lado === 'V' ? '↓ Venta' : '↑ Compra'}</span></td>
+        <td style="font-family:monospace;font-weight:700;">${fmtPx(c.precio)}</td>
+        <td>${c.cantidad.toLocaleString('es-AR')}</td>
+        <td style="color:#94a3b8;">USD ${(c.cantidad * 1000).toLocaleString('es-AR')}</td>
+        <td style="color:#64748b;font-size:0.82rem;">${c.notas || '—'}</td>
+        <td>${estadoBadge}</td>
+        <td style="display:flex;gap:6px;">${acciones}</td>
+      </tr>`;
+
+    const detalleRow = activa
+      ? `<tr class="hist-detalle-row" id="detalle-activa-${c.id}" style="display:none;">
+           <td colspan="10">${buildDetalleActiva(c)}</td>
+         </tr>`
+      : '';
+
+    return mainRow + detalleRow;
+  }).join('');
+}
+
+// ─────────────────────────────────────────
+// CIERRES — CRUD
+// ─────────────────────────────────────────
+async function agregarCierre() {
+  const fecha    = document.getElementById('cl-fecha').value;
+  const contrato = document.getElementById('cl-contrato').value;
+  const precio   = parseFloat(document.getElementById('cl-precio').value);
+
+  if (!fecha || !contrato || !precio || precio <= 0) {
+    showAlert('alert-cierre', '⚠️ Completá todos los campos.', 'error');
+    return;
+  }
+  try {
+    const dup = cierres.find(c => c.fecha === fecha && c.contrato === contrato);
+    if (dup) {
+      if (!confirm(`Ya existe un cierre para ${contrato} el ${fmtDate(fecha)} (${fmtPx(dup.precio)}). ¿Reemplazarlo?`)) return;
+      await sbFetch(`cierres?id=eq.${dup.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ precio })
+      });
+      dup.precio = precio;
+    } else {
+      const [nuevo] = await sbFetch('cierres', {
+        method: 'POST',
+        headers: { 'Prefer': 'return=representation' },
+        body: JSON.stringify({ fecha, contrato, precio })
+      });
+      cierres.push({ id: nuevo.id, fecha, contrato, precio });
+    }
+    renderCierres();
+    document.getElementById('cl-precio').value = '';
+    showAlert('alert-cierre', `✅ Cierre ${contrato} ${fmtDate(fecha)} guardado.`, 'success');
+  } catch(e) {
+    showAlert('alert-cierre', `❌ Error al guardar: ${e.message}`, 'error');
+  }
+}
+
+async function eliminarCierre(id) {
+  if (!confirm('¿Eliminás este cierre?')) return;
+  try {
+    await sbFetch(`cierres?id=eq.${id}`, { method: 'DELETE' });
+    cierres = cierres.filter(c => c.id !== id);
+    renderCierres();
+  } catch(e) {
+    alert(`❌ Error al eliminar: ${e.message}`);
+  }
+}
+
+function renderCierres() {
+  const filtroContrato = document.getElementById('filtro-contrato-cierres')?.value || '';
+  const tbody          = document.getElementById('body-cierres');
+
+  const todosFiltrados = cierres.filter(c => !filtroContrato || c.contrato === filtroContrato);
+  const datos = aplicarFiltroFecha(todosFiltrados, c => c.fecha, 'cierres')
+    .sort((a, b) => (a.contrato + a.fecha).localeCompare(b.contrato + b.fecha));
+
+  syncFiltroBar('cierres');
+  actualizarContadorFiltro('cierres', datos.length, todosFiltrados.length, 'cierre', 'cierres');
+
+  if (!todosFiltrados.length) {
+    tbody.innerHTML = `<tr><td colspan="5">
+      <div class="empty"><div class="empty-icon">📥</div>
+      <p>No hay cierres cargados todavía.</p></div></td></tr>`;
+    return;
+  }
+
+  if (!datos.length) {
+    tbody.innerHTML = `<tr><td colspan="5">
+      <div class="empty"><div class="empty-icon">🔍</div>
+      <p>No hay cierres en el período seleccionado.</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = datos.map(c => {
+    // Variación respecto al cierre anterior del mismo contrato
+    const anteriores = cierres
+      .filter(x => x.contrato === c.contrato && x.fecha < c.fecha)
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const ant = anteriores[0];
+    let varStr = '<span class="neu">—</span>';
+    if (ant) {
+      const v = c.precio - ant.precio;
+      const cls = v > 0 ? 'pos' : v < 0 ? 'neg' : 'neu';
+      varStr = `<span class="${cls}">${v > 0 ? '+' : ''}${fmtPx(v)}</span>`;
+    }
+    return `<tr>
+      <td>${fmtDate(c.fecha)}</td>
+      <td><span class="contract-tag">${c.contrato}</span></td>
+      <td style="font-family:monospace;font-weight:700;">${fmtPx(c.precio)}</td>
+      <td>${varStr}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="eliminarCierre(${c.id})">🗑</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────
+// POPULATE SELECTS
+// ─────────────────────────────────────────
+function populateContratoSelects() {
+  const contratos = getContratos();
+
+  // Select de cierres (todos + nuevos de coberturas)
+  const allContratos = [
+    "ENE26","FEB26","MAR26","ABR26","MAY26","JUN26",
+    "JUL26","AGO26","SEP26","OCT26","NOV26","DIC26",
+    "ENE27","FEB27","MAR27","ABR27","MAY27","JUN27"
+  ];
+  const merged = [...new Set([...allContratos, ...contratos])].sort();
+
+  ['cl-contrato'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">— seleccioná —</option>' +
+      merged.map(c => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('');
+  });
+
+  // Filtro cierres
+  const selCierres = document.getElementById('filtro-contrato-cierres');
+  if (selCierres) {
+    const cur = selCierres.value;
+    selCierres.innerHTML = '<option value="">Todos</option>' +
+      contratos.map(c => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('');
+  }
+
+  // El gráfico usa checkboxes, se reconstruyen al abrir la tab
+}
+
+// ─────────────────────────────────────────
+// SEGUIMIENTO
+// ─────────────────────────────────────────
+function renderSeguimiento() {
+  const container = document.getElementById('seguimiento-container');
+  const statsEl   = document.getElementById('stats-container');
+
+  const todasActivas      = coberturas.filter(c => !c.cerrada);
+  const coberturasActivas = aplicarFiltroFecha(todasActivas, c => c.fecha, 'seguimiento');
+
+  syncFiltroBar('seguimiento');
+  actualizarContadorFiltro('seguimiento', coberturasActivas.length, todasActivas.length, 'cobertura', 'coberturas');
+
+  if (!todasActivas.length) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">📈</div>
+      <p>No hay coberturas activas. Registrá una nueva o reabrí una cerrada.</p></div>`;
+    statsEl.innerHTML = '';
+    return;
+  }
+
+  if (!coberturasActivas.length) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div>
+      <p>No hay coberturas activas en el período seleccionado.</p></div>`;
+    statsEl.innerHTML = '';
+    return;
+  }
+
+  // ── Stats globales ──
+  let totalNocional = 0;
+  let totalPnl = 0;
+  let posAbiertas = 0;
+
+  coberturasActivas.forEach(cob => {
+    totalNocional += cob.cantidad * 1000;
+    posAbiertas++;
+    const cierresContrato = getCierresContrato(cob.contrato, cob.fecha);
+    const ultimo = cierresContrato[cierresContrato.length - 1];
+    if (ultimo) {
+      const pnl = calcPnl(cob, ultimo.precio);
+      totalPnl += pnl;
+    }
+  });
+
+  statsEl.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Posiciones activas</div>
+      <div class="stat-value" style="color:#60a5fa;">${posAbiertas}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Nocional total</div>
+      <div class="stat-value" style="color:#94a3b8;font-size:1.2rem;">USD ${totalNocional.toLocaleString('es-AR')}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Resultado acumulado</div>
+      <div class="stat-value ${totalPnl >= 0 ? 'pos' : 'neg'}">${fmtARS(totalPnl)}</div>
+      <div class="stat-sub">vs precio de cobertura</div>
+    </div>
+  `;
+
+  // ── Detalle por cobertura ──
+  container.innerHTML = coberturasActivas.map((cob, idx) => {
+    const cierresContrato = getCierresContrato(cob.contrato, cob.fecha);
+    const pnlAcum = cierresContrato.length
+      ? calcPnl(cob, cierresContrato[cierresContrato.length - 1].precio)
+      : null;
+
+    let filas = '';
+    if (!cierresContrato.length) {
+      filas = `<tr><td colspan="6">
+        <div class="empty" style="padding:20px;">
+          <p>Sin cierres cargados para este contrato desde la fecha de cobertura.</p>
+        </div></td></tr>`;
+    } else {
+      filas = cierresContrato.map((ci, i) => {
+        const prev = i > 0 ? cierresContrato[i - 1].precio : null;
+        const varDiaria  = prev !== null ? (ci.precio - prev) : null;
+        const pnlDia     = prev !== null ? calcPnl(cob, ci.precio) - calcPnl(cob, prev) : null;
+        const pnlAcumDia = calcPnl(cob, ci.precio);
+        const diffDesdeCob = ci.precio - cob.precio;
+
+        return `<tr>
+          <td>${fmtDate(ci.fecha)}</td>
+          <td style="font-family:monospace;">${fmtPx(ci.precio)}</td>
+          <td>
+            <span class="${diffDesdeCob > 0 ? 'pos' : diffDesdeCob < 0 ? 'neg' : 'neu'}">
+              ${diffDesdeCob > 0 ? '+' : ''}${fmtPx(diffDesdeCob)}
+            </span>
+          </td>
+          <td>
+            ${varDiaria !== null
+              ? `<span class="${varDiaria > 0 ? 'pos' : varDiaria < 0 ? 'neg' : 'neu'}">${varDiaria > 0 ? '+' : ''}${fmtPx(varDiaria)}</span>`
+              : '<span class="neu">—</span>'}
+          </td>
+          <td>
+            ${pnlDia !== null
+              ? `<span class="${pnlDia >= 0 ? 'pos' : 'neg'}">${pnlDia >= 0 ? '+' : ''}${fmtARS(pnlDia)}</span>`
+              : '<span class="neu">—</span>'}
+          </td>
+          <td>
+            <span class="${pnlAcumDia >= 0 ? 'pos' : 'neg'}">${pnlAcumDia >= 0 ? '+' : ''}${fmtARS(pnlAcumDia)}</span>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    return `
+      <div class="pos-header" id="seg-header-${cob.id}" onclick="toggleSeguimientoDetalle(${cob.id})">
+        <div class="ph-item"><div class="ph-label">Posición</div><div class="ph-value">#${idx + 1} — <span class="contract-tag">${cob.contrato}</span></div></div>
+        <div class="ph-item"><div class="ph-label">Fecha cob.</div><div class="ph-value">${fmtDate(cob.fecha)}</div></div>
+        <div class="ph-item"><div class="ph-label">Lado</div><div class="ph-value"><span class="badge badge-${cob.lado === 'V' ? 'venta' : 'compra'}">${cob.lado === 'V' ? '↓ Venta' : '↑ Compra'}</span></div></div>
+        <div class="ph-item"><div class="ph-label">Precio cob.</div><div class="ph-value" style="font-family:monospace;">${fmtPx(cob.precio)}</div></div>
+        <div class="ph-item"><div class="ph-label">Contratos × USD</div><div class="ph-value">${cob.cantidad} × 1.000 = USD ${(cob.cantidad * 1000).toLocaleString('es-AR')}</div></div>
+        ${pnlAcum !== null ? `<div class="ph-item"><div class="ph-label">Resultado acum.</div><div class="ph-value ${pnlAcum >= 0 ? 'pos' : 'neg'}">${pnlAcum >= 0 ? '+' : ''}${fmtARS(pnlAcum)}</div></div>` : ''}
+        ${cob.notas ? `<div class="ph-item"><div class="ph-label">Notas</div><div class="ph-value" style="font-size:0.85rem;color:#94a3b8;">${cob.notas}</div></div>` : ''}
+        <span class="ph-chevron">▶ Ver variaciones</span>
+      </div>
+      <div class="seg-detalle" id="seg-detalle-${cob.id}">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha cierre</th>
+                <th>Precio cierre</th>
+                <th>Dif. vs cobertura</th>
+                <th>Variación diaria</th>
+                <th>P&amp;L diario (ARS)</th>
+                <th>P&amp;L acumulado (ARS)</th>
+              </tr>
+            </thead>
+            <tbody>${filas}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleSeguimientoDetalle(cobId) {
+  const detalle = document.getElementById('seg-detalle-' + cobId);
+  const header  = document.getElementById('seg-header-'  + cobId);
+  if (!detalle) return;
+  const abriendo = detalle.style.display === 'none' || detalle.style.display === '';
+  detalle.style.display = abriendo ? 'block' : 'none';
+  if (header) header.classList.toggle('open', abriendo);
+}
+
+// Cierres del contrato a partir de la fecha de la cobertura, ordenados
+function getCierresContrato(contrato, desdeFecha) {
+  return cierres
+    .filter(c => c.contrato === contrato && c.fecha >= desdeFecha)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+// P&L: VENTA → ganás si el precio baja; COMPRA → ganás si el precio sube
+function calcPnl(cob, precioActual) {
+  const diff = cob.lado === 'V'
+    ? cob.precio - precioActual   // vendiste caro → si baja, ganás
+    : precioActual - cob.precio;  // compraste barato → si sube, ganás
+  return diff * cob.cantidad * 1000;
+}
+
+// ─────────────────────────────────────────
+// GRÁFICO
+// ─────────────────────────────────────────
+// Paleta: un color base por contrato; coberturas heredan ese color
+const PALETA = [
+  '#60a5fa','#34d399','#f59e0b','#f87171',
+  '#a78bfa','#fb923c','#e879f9','#22d3ee',
+  '#86efac','#fcd34d','#c084fc','#67e8f9'
+];
+
+// Mapa contrato → color (se llena en buildGraficoChecks)
+let colorPorContrato = {};
+
+function buildGraficoChecks() {
+  const wrap = document.getElementById('grafico-checks');
+  if (!wrap) return;
+
+  // Contratos que tienen cierres
+  const contratosConData = [...new Set(cierres.map(c => c.contrato))].sort();
+  // Solo coberturas activas (no cerradas) determinan el default seleccionado
+  const contratosConCob  = new Set(coberturas.filter(c => !c.cerrada).map(c => c.contrato));
+
+  // Asignar color fijo por contrato
+  colorPorContrato = {};
+  contratosConData.forEach((c, i) => { colorPorContrato[c] = PALETA[i % PALETA.length]; });
+
+  if (!contratosConData.length) {
+    wrap.innerHTML = '<span style="font-size:0.82rem;color:#475569;">Sin cierres cargados todavía.</span>';
+    return;
+  }
+
+  wrap.innerHTML = contratosConData.map(c => {
+    const col      = colorPorContrato[c];
+    const hasCob   = contratosConCob.has(c);
+    const selected = hasCob;   // por default, solo los que tienen cobertura activa
+    return `
+      <label class="check-contrato ${selected ? '' : 'off'}" id="lbl-${c}"
+             style="background:${col}18;border-color:${col};">
+        <input type="checkbox" value="${c}" ${selected ? 'checked' : ''} onchange="toggleContrato('${c}')">
+        <span class="dot" style="background:${col};"></span>
+        <span class="${hasCob ? 'has-cob' : ''}">${c}</span>
+      </label>`;
+  }).join('');
+}
+
+function toggleContrato(contrato) {
+  const lbl = document.getElementById('lbl-' + contrato);
+  const cb  = lbl.querySelector('input');
+  lbl.classList.toggle('off', !cb.checked);
+  renderGrafico();
+}
+
+function renderGrafico() {
+  const wrap  = document.getElementById('grafico-canvas-wrap');
+  const empty = document.getElementById('grafico-empty');
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+  // Contratos activos (checkbox chequeado)
+  const activos = [...document.querySelectorAll('#grafico-checks input:checked')]
+    .map(cb => cb.value);
+
+  if (!activos.length || !cierres.length) {
+    wrap.style.display  = 'none';
+    empty.style.display = 'block';
+    return;
+  }
+  wrap.style.display  = 'block';
+  empty.style.display = 'none';
+
+  // Eje X: unión de todas las fechas de cierres de contratos activos, filtradas y ordenadas
+  const { desde: gDesde, hasta: gHasta } = tabFiltros.grafico;
+  const todasFechas = [...new Set(
+    cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha)
+  )].filter(f => (!gDesde || f >= gDesde) && (!gHasta || f <= gHasta)).sort();
+
+  syncFiltroBar('grafico');
+  actualizarContadorFiltro('grafico', todasFechas.length,
+    [...new Set(cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha))].length,
+    'día', 'días');
+
+  const labels = todasFechas.map(fmtDate);
+  const datasets = [];
+
+  activos.forEach(contrato => {
+    const col = colorPorContrato[contrato] || '#60a5fa';
+
+    // Map fecha → precio para este contrato
+    const precioMap = {};
+    cierres.filter(c => c.contrato === contrato).forEach(c => { precioMap[c.fecha] = c.precio; });
+
+    // Línea sólida de precio de cierre
+    datasets.push({
+      label: contrato,
+      data: todasFechas.map(f => precioMap[f] ?? null),
+      borderColor: col,
+      backgroundColor: col + '10',
+      tension: 0.25,
+      fill: false,
+      pointRadius: 3,
+      pointHoverRadius: 6,
+      borderWidth: 2.5,
+      spanGaps: true,
+      order: 100,
+    });
+
+    // Una línea punteada por cada cobertura de este contrato
+    const cobsContrato = coberturas.filter(c => c.contrato === contrato);
+    cobsContrato.forEach((cob, i) => {
+      const lado  = cob.lado === 'V' ? '↓ V' : '↑ C';
+      const label = `${contrato} ${lado} ${fmtDate(cob.fecha)} @ ${fmtPx(cob.precio)} ×${cob.cantidad}`;
+      datasets.push({
+        label,
+        data: todasFechas.map(f => f >= cob.fecha ? cob.precio : null),
+        borderColor: col,
+        borderDash: [7, 5],
+        borderWidth: 1.8,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: false,
+        tension: 0,
+        spanGaps: false,
+        order: i,
+      });
+    });
+  });
+
+  chartInstance = new Chart(document.getElementById('myChart').getContext('2d'), {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: '#94a3b8',
+            font: { size: 11 },
+            padding: 16,
+            usePointStyle: true,
+            pointStyleWidth: 26,
+            filter: item => true,
+          }
+        },
+        tooltip: {
+          backgroundColor: '#1e293b',
+          borderColor: '#334155',
+          borderWidth: 1,
+          callbacks: {
+            label: ctx => `  ${ctx.dataset.label}:  ${fmtPx(ctx.parsed.y)}`
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color: '#64748b', maxTicksLimit: 14 }, grid: { color: '#1e293b' } },
+        y: { ticks: { color: '#64748b', callback: v => fmtPx(v) }, grid: { color: '#1e293b' } }
+      }
+    }
+  });
+}
+
+// ─────────────────────────────────────────
+// DETALLE EXPANDIBLE — COBERTURAS ACTIVAS
+// ─────────────────────────────────────────
+
+function toggleCoberturaActiva(cobId) {
+  const detalleRow = document.getElementById('detalle-activa-' + cobId);
+  const chevron    = document.getElementById('chev-activa-' + cobId);
+  if (!detalleRow) return;
+  const abriendo = detalleRow.style.display === 'none';
+  detalleRow.style.display = abriendo ? 'table-row' : 'none';
+  if (chevron) chevron.classList.toggle('open', abriendo);
+  if (abriendo) renderMiniChartActiva(cobId);
+}
+
+function buildDetalleActiva(cob) {
+  const movs = getCierresContrato(cob.contrato, cob.fecha);
+
+  let filas = '';
+  if (!movs.length) {
+    filas = `<tr><td colspan="6" style="padding:16px;color:#475569;text-align:center;">
+      Sin cierres cargados para este contrato desde la fecha de cobertura.</td></tr>`;
+  } else {
+    filas = movs.map((ci, i) => {
+      const prev       = i > 0 ? movs[i - 1].precio : null;
+      const varDiaria  = prev !== null ? ci.precio - prev : null;
+      const pnlDia     = prev !== null ? calcPnl(cob, ci.precio) - calcPnl(cob, prev) : null;
+      const pnlAcumDia = calcPnl(cob, ci.precio);
+      const diffCob    = ci.precio - cob.precio;
+      return `<tr>
+        <td>${fmtDate(ci.fecha)}</td>
+        <td style="font-family:monospace;">${fmtPx(ci.precio)}</td>
+        <td><span class="${diffCob > 0 ? 'pos' : diffCob < 0 ? 'neg' : 'neu'}">${diffCob > 0 ? '+' : ''}${fmtPx(diffCob)}</span></td>
+        <td>${varDiaria !== null
+          ? `<span class="${varDiaria > 0 ? 'pos' : varDiaria < 0 ? 'neg' : 'neu'}">${varDiaria > 0 ? '+' : ''}${fmtPx(varDiaria)}</span>`
+          : '<span class="neu">—</span>'}</td>
+        <td>${pnlDia !== null
+          ? `<span class="${pnlDia >= 0 ? 'pos' : 'neg'}">${pnlDia >= 0 ? '+' : ''}${fmtARS(pnlDia)}</span>`
+          : '<span class="neu">—</span>'}</td>
+        <td><span class="${pnlAcumDia >= 0 ? 'pos' : 'neg'}">${pnlAcumDia >= 0 ? '+' : ''}${fmtARS(pnlAcumDia)}</span></td>
+      </tr>`;
+    }).join('');
+  }
+
+  return `
+    <div class="hist-detalle-inner">
+      <div class="hist-detalle-table-wrap">
+        <table>
+          <thead><tr>
+            <th>Fecha cierre</th><th>Precio cierre</th><th>Dif. vs cob.</th>
+            <th>Var. diaria</th><th>P&amp;L diario (ARS)</th><th>P&amp;L acum. (ARS)</th>
+          </tr></thead>
+          <tbody>${filas}</tbody>
+        </table>
+      </div>
+      <div class="hist-chart-wrap">
+        <div class="hist-chart-titulo">Evolución del resultado
+          <span style="font-size:0.65rem;color:#2563eb;font-weight:400;margin-left:6px;">clic para expandir</span>
+        </div>
+        <div class="mini-chart-container" onclick="abrirGraficoModalActiva(${cob.id})">
+          <canvas id="mini-chart-activa-${cob.id}"></canvas>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderMiniChartActiva(cobId) {
+  const cob    = coberturas.find(c => c.id === cobId);
+  if (!cob) return;
+  const canvas = document.getElementById('mini-chart-activa-' + cobId);
+  if (!canvas) return;
+
+  if (activasCharts[cobId]) { activasCharts[cobId].destroy(); delete activasCharts[cobId]; }
+
+  const movs = getCierresContrato(cob.contrato, cob.fecha);
+  if (!movs.length) return;
+
+  const labels  = movs.map(c => fmtDate(c.fecha));
+  const pnlAcum = movs.map(c => calcPnl(cob, c.precio));
+  const pnlDia  = movs.map((c, i) => i === 0
+    ? calcPnl(cob, c.precio)
+    : calcPnl(cob, c.precio) - calcPnl(cob, movs[i - 1].precio));
+
+  const finalPnl = pnlAcum[pnlAcum.length - 1];
+  const lineCol  = finalPnl >= 0 ? '#34d399' : '#f87171';
+
+  activasCharts[cobId] = new Chart(canvas.getContext('2d'), {
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'line', label: 'P&L acum.',
+          data: pnlAcum, borderColor: lineCol, backgroundColor: lineCol + '18',
+          fill: true, tension: 0.3, pointRadius: 2, pointHoverRadius: 5,
+          borderWidth: 2, yAxisID: 'yAcum', order: 1,
+        },
+        {
+          type: 'bar', label: 'P&L diario',
+          data: pnlDia,
+          backgroundColor: pnlDia.map(v => v >= 0 ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'),
+          borderColor:     pnlDia.map(v => v >= 0 ? '#34d399' : '#f87171'),
+          borderWidth: 1, yAxisID: 'yDia', order: 2,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: true, position: 'top',
+          labels: { color: '#64748b', font: { size: 9 }, padding: 8, boxWidth: 14 } },
+        tooltip: { backgroundColor: '#1e293b', borderColor: '#334155', borderWidth: 1,
+          callbacks: { label: ctx => `  ${ctx.dataset.label}: ${fmtARS(ctx.parsed.y)}` } }
+      },
+      scales: {
+        x:    { ticks: { color: '#475569', font: { size: 8 }, maxTicksLimit: 7, maxRotation: 30 }, grid: { color: '#1e293b' } },
+        yAcum:{ position: 'left',  ticks: { color: '#64748b', font: { size: 8 }, callback: v => fmtARS(v) }, grid: { color: '#1e293b' } },
+        yDia: { position: 'right', ticks: { color: '#64748b', font: { size: 8 }, callback: v => fmtARS(v) }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+
+function abrirGraficoModalActiva(cobId) {
+  const cob  = coberturas.find(c => c.id === cobId);
+  if (!cob) return;
+  const movs = getCierresContrato(cob.contrato, cob.fecha);
+  if (!movs.length) return;
+
+  if (modalChart) { modalChart.destroy(); modalChart = null; }
+
+  const lado = cob.lado === 'V' ? '↓ Venta' : '↑ Compra';
+  document.getElementById('modal-titulo').innerHTML =
+    `📉 <span class="contract-tag">${cob.contrato}</span>
+     &nbsp;${lado} · desde ${fmtDate(cob.fecha)}
+     &nbsp;<span style="color:#60a5fa;font-size:0.75rem;font-weight:600;background:rgba(37,99,235,0.15);padding:2px 8px;border-radius:10px;">● Activa</span>
+     &nbsp;<span style="color:#64748b;font-size:0.8rem;">Cob. @ ${fmtPx(cob.precio)} · ${cob.cantidad} contratos</span>`;
+
+  const labels  = movs.map(c => fmtDate(c.fecha));
+  const pnlAcum = movs.map(c => calcPnl(cob, c.precio));
+  const pnlDia  = movs.map((c, i) => i === 0
+    ? calcPnl(cob, c.precio)
+    : calcPnl(cob, c.precio) - calcPnl(cob, movs[i - 1].precio));
+  const precios = movs.map(c => c.precio);
+
+  const finalPnl = pnlAcum[pnlAcum.length - 1];
+  const lineCol  = finalPnl >= 0 ? '#34d399' : '#f87171';
+
+  document.getElementById('grafico-modal').classList.add('open');
+
+  modalChart = new Chart(
+    document.getElementById('modal-chart-canvas').getContext('2d'), {
+      data: {
+        labels,
+        datasets: [
+          { type: 'line', label: 'P&L acumulado (ARS)', data: pnlAcum,
+            borderColor: lineCol, backgroundColor: lineCol + '15', fill: true,
+            tension: 0.35, pointRadius: 4, pointHoverRadius: 7, borderWidth: 2.5,
+            yAxisID: 'yAcum', order: 1 },
+          { type: 'bar', label: 'P&L diario (ARS)', data: pnlDia,
+            backgroundColor: pnlDia.map(v => v >= 0 ? 'rgba(52,211,153,0.4)' : 'rgba(248,113,113,0.4)'),
+            borderColor:     pnlDia.map(v => v >= 0 ? '#34d399' : '#f87171'),
+            borderWidth: 1.5, borderRadius: 3, yAxisID: 'yDia', order: 2 },
+          { type: 'line', label: 'Precio cierre (ARS/USD)', data: precios,
+            borderColor: '#60a5fa', borderDash: [5, 4], borderWidth: 1.5,
+            pointRadius: 3, pointHoverRadius: 5, fill: false, tension: 0.2,
+            yAxisID: 'yPrecio', order: 0 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: true, position: 'top',
+            labels: { color: '#94a3b8', font: { size: 12 }, padding: 18, usePointStyle: true } },
+          tooltip: { backgroundColor: '#1e293b', borderColor: '#334155', borderWidth: 1, padding: 12,
+            callbacks: { label: ctx => {
+              const v = ctx.parsed.y;
+              return ctx.dataset.yAxisID === 'yPrecio'
+                ? `  ${ctx.dataset.label}: ${fmtPx(v)}`
+                : `  ${ctx.dataset.label}: ${fmtARS(v)}`;
+            }}
+          }
+        },
+        scales: {
+          x:      { ticks: { color: '#64748b', font: { size: 11 }, maxTicksLimit: 14 }, grid: { color: '#1e293b' } },
+          yAcum:  { position: 'left',  title: { display: true, text: 'P&L acum. (ARS)',   color: lineCol,    font: { size: 10 } },
+                    ticks: { color: '#64748b', font: { size: 10 }, callback: v => fmtARS(v) }, grid: { color: '#1e293b' } },
+          yDia:   { position: 'right', title: { display: true, text: 'P&L diario (ARS)',  color: '#64748b',  font: { size: 10 } },
+                    ticks: { color: '#64748b', font: { size: 10 }, callback: v => fmtARS(v) }, grid: { drawOnChartArea: false } },
+          yPrecio:{ position: 'right', title: { display: true, text: 'Precio (ARS/USD)',   color: '#60a5fa',  font: { size: 10 } },
+                    ticks: { color: '#60a5fa', font: { size: 10 }, callback: v => fmtPx(v) },  grid: { drawOnChartArea: false } }
+        }
+      }
+    }
+  );
+}
+
+// ─────────────────────────────────────────
+// HISTORIAL DE COBERTURAS CERRADAS
+// ─────────────────────────────────────────
+
+// Último cierre disponible para un contrato hasta una fecha dada (inclusive)
+function getUltimoCierreHasta(contrato, hastaFecha) {
+  const candidatos = cierres
+    .filter(c => c.contrato === contrato && c.fecha <= hastaFecha)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  return candidatos[0] || null;
+}
+
+// Todos los cierres de un contrato entre apertura y cierre de la cobertura
+function getCierresCerrada(cob) {
+  return cierres
+    .filter(c => c.contrato === cob.contrato && c.fecha >= cob.fecha && c.fecha <= cob.fechaCierre)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+function toggleHistorialDetalle(cobId) {
+  const detalleRow = document.getElementById('detalle-hist-' + cobId);
+  const chevron    = document.getElementById('chev-' + cobId);
+  if (!detalleRow) return;
+  const abriendo = detalleRow.style.display === 'none';
+  detalleRow.style.display = abriendo ? 'table-row' : 'none';
+  if (chevron) chevron.classList.toggle('open', abriendo);
+  if (abriendo) renderMiniChart(cobId);
+}
+
+function renderMiniChart(cobId) {
+  const cob = coberturas.find(c => c.id === cobId);
+  if (!cob) return;
+  const canvas = document.getElementById('mini-chart-' + cobId);
+  if (!canvas) return;
+
+  if (historialCharts[cobId]) { historialCharts[cobId].destroy(); delete historialCharts[cobId]; }
+
+  const movs = getCierresCerrada(cob);
+  if (!movs.length) return;
+
+  const labels  = movs.map(c => fmtDate(c.fecha));
+  const pnlAcum = movs.map(c => calcPnl(cob, c.precio));
+  const pnlDia  = movs.map((c, i) => {
+    if (i === 0) return calcPnl(cob, c.precio);
+    return calcPnl(cob, c.precio) - calcPnl(cob, movs[i - 1].precio);
+  });
+
+  const finalPnl = pnlAcum[pnlAcum.length - 1];
+  const lineCol  = finalPnl >= 0 ? '#34d399' : '#f87171';
+
+  historialCharts[cobId] = new Chart(canvas.getContext('2d'), {
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'line',
+          label: 'P&L acum.',
+          data: pnlAcum,
+          borderColor: lineCol,
+          backgroundColor: lineCol + '18',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+          pointHoverRadius: 5,
+          borderWidth: 2,
+          yAxisID: 'yAcum',
+          order: 1,
+        },
+        {
+          type: 'bar',
+          label: 'P&L diario',
+          data: pnlDia,
+          backgroundColor: pnlDia.map(v => v >= 0 ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'),
+          borderColor:     pnlDia.map(v => v >= 0 ? '#34d399' : '#f87171'),
+          borderWidth: 1,
+          yAxisID: 'yDia',
+          order: 2,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top',
+          labels: { color: '#64748b', font: { size: 9 }, padding: 8, boxWidth: 14 }
+        },
+        tooltip: {
+          backgroundColor: '#1e293b',
+          borderColor: '#334155',
+          borderWidth: 1,
+          callbacks: { label: ctx => `  ${ctx.dataset.label}: ${fmtARS(ctx.parsed.y)}` }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#475569', font: { size: 8 }, maxTicksLimit: 7, maxRotation: 30 },
+          grid: { color: '#1e293b' }
+        },
+        yAcum: {
+          position: 'left',
+          ticks: { color: '#64748b', font: { size: 8 }, callback: v => fmtARS(v) },
+          grid: { color: '#1e293b' }
+        },
+        yDia: {
+          position: 'right',
+          ticks: { color: '#64748b', font: { size: 8 }, callback: v => fmtARS(v) },
+          grid: { drawOnChartArea: false }
+        }
+      }
+    }
+  });
+}
+
+function buildDetalleHistorial(cob) {
+  const movs = getCierresCerrada(cob);
+
+  let filas = '';
+  if (!movs.length) {
+    filas = `<tr><td colspan="6" style="padding:16px;color:#475569;text-align:center;">
+      Sin cierres cargados para este contrato en el período de cobertura.</td></tr>`;
+  } else {
+    filas = movs.map((ci, i) => {
+      const prev        = i > 0 ? movs[i - 1].precio : null;
+      const varDiaria   = prev !== null ? ci.precio - prev : null;
+      const pnlDia      = prev !== null ? calcPnl(cob, ci.precio) - calcPnl(cob, prev) : null;
+      const pnlAcumDia  = calcPnl(cob, ci.precio);
+      const diffCob     = ci.precio - cob.precio;
+      return `<tr>
+        <td>${fmtDate(ci.fecha)}</td>
+        <td style="font-family:monospace;">${fmtPx(ci.precio)}</td>
+        <td><span class="${diffCob > 0 ? 'pos' : diffCob < 0 ? 'neg' : 'neu'}">${diffCob > 0 ? '+' : ''}${fmtPx(diffCob)}</span></td>
+        <td>${varDiaria !== null
+          ? `<span class="${varDiaria > 0 ? 'pos' : varDiaria < 0 ? 'neg' : 'neu'}">${varDiaria > 0 ? '+' : ''}${fmtPx(varDiaria)}</span>`
+          : '<span class="neu">—</span>'}</td>
+        <td>${pnlDia !== null
+          ? `<span class="${pnlDia >= 0 ? 'pos' : 'neg'}">${pnlDia >= 0 ? '+' : ''}${fmtARS(pnlDia)}</span>`
+          : '<span class="neu">—</span>'}</td>
+        <td><span class="${pnlAcumDia >= 0 ? 'pos' : 'neg'}">${pnlAcumDia >= 0 ? '+' : ''}${fmtARS(pnlAcumDia)}</span></td>
+      </tr>`;
+    }).join('');
+  }
+
+  return `
+    <div class="hist-detalle-inner">
+      <div class="hist-detalle-table-wrap">
+        <table>
+          <thead><tr>
+            <th>Fecha cierre</th>
+            <th>Precio cierre</th>
+            <th>Dif. vs cob.</th>
+            <th>Var. diaria</th>
+            <th>P&amp;L diario (ARS)</th>
+            <th>P&amp;L acum. (ARS)</th>
+          </tr></thead>
+          <tbody>${filas}</tbody>
+        </table>
+      </div>
+      <div class="hist-chart-wrap">
+        <div class="hist-chart-titulo">Evolución del resultado
+          <span style="font-size:0.65rem;color:#2563eb;font-weight:400;margin-left:6px;">clic para expandir</span>
+        </div>
+        <div class="mini-chart-container" onclick="abrirGraficoModal(${cob.id})">
+          <canvas id="mini-chart-${cob.id}"></canvas>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ─────────────────────────────────────────
+// SISTEMA GENÉRICO DE FILTROS DE FECHA
+// ─────────────────────────────────────────
+
+// Estado de filtro por solapa
+const tabFiltros = {
+  coberturas:  { desde: null, hasta: null, preset: 'todo' },
+  cierres:     { desde: null, hasta: null, preset: 'todo' },
+  seguimiento: { desde: null, hasta: null, preset: 'todo' },
+  grafico:     { desde: null, hasta: null, preset: 'todo' },
+  historial:   { desde: null, hasta: null, preset: 'todo' },
+};
+
+// Render por solapa (para llamar desde el sistema genérico)
+const renderPorTab = {
+  coberturas:  () => renderCoberturas(),
+  cierres:     () => renderCierres(),
+  seguimiento: () => renderSeguimiento(),
+  grafico:     () => renderGrafico(),
+  historial:   () => renderHistorial(),
+};
+
+// Devuelve fecha local como 'YYYY-MM-DD'
+function hoyStr() {
+  const h = new Date();
+  return `${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`;
+}
+
+// Resta N días a la fecha de hoy y devuelve 'YYYY-MM-DD'
+function restarDias(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// Sincroniza la barra de filtro visual con el estado actual
+function syncFiltroBar(tab) {
+  const f = tabFiltros[tab];
+  const inpD = document.getElementById(`${tab}-filtro-desde`);
+  const inpH = document.getElementById(`${tab}-filtro-hasta`);
+  if (inpD) inpD.value = f.desde || '';
+  if (inpH) inpH.value = f.hasta || '';
+  ['semana','mes','6meses','anio','cal','todo'].forEach(k => {
+    const btn = document.getElementById(`${tab}-preset-${k}`);
+    if (btn) btn.classList.toggle('active', k === f.preset);
+  });
+}
+
+// Establece un preset para una solapa y re-renderiza
+function setTabPreset(tab, key) {
+  const f = tabFiltros[tab];
+  f.preset = key;
+  const hoy = hoyStr();
+  switch (key) {
+    case 'semana':  f.desde = restarDias(7);   f.hasta = hoy; break;
+    case 'mes':     f.desde = restarDias(30);  f.hasta = hoy; break;
+    case '6meses':  f.desde = restarDias(183); f.hasta = hoy; break;
+    case 'anio':    f.desde = restarDias(365); f.hasta = hoy; break;
+    case 'cal': {
+      const y = new Date().getFullYear();
+      f.desde = `${y}-01-01`; f.hasta = hoy; break;
+    }
+    default: f.desde = null; f.hasta = null; break;
+  }
+  syncFiltroBar(tab);
+  if (renderPorTab[tab]) renderPorTab[tab]();
+}
+
+// Cuando el usuario modifica las fechas a mano
+function onTabFiltroManual(tab) {
+  const f = tabFiltros[tab];
+  f.desde  = document.getElementById(`${tab}-filtro-desde`)?.value || null;
+  f.hasta  = document.getElementById(`${tab}-filtro-hasta`)?.value || null;
+  f.preset = null;
+  syncFiltroBar(tab);
+  if (renderPorTab[tab]) renderPorTab[tab]();
+}
+
+// Aplica el filtro de fechas a un array por un campo date ('YYYY-MM-DD')
+function aplicarFiltroFecha(items, campoFn, tab) {
+  const { desde, hasta } = tabFiltros[tab];
+  return items.filter(item => {
+    const val = campoFn(item);
+    if (desde && val < desde) return false;
+    if (hasta && val > hasta) return false;
+    return true;
+  });
+}
+
+// Actualiza el contador de resultados filtrados en la barra
+function actualizarContadorFiltro(tab, filtrados, total, singular, plural) {
+  const el = document.getElementById(`${tab}-filtro-count`);
+  if (!el) return;
+  if (total === 0)                      el.textContent = '';
+  else if (filtrados === total)         el.textContent = `${filtrados} ${filtrados === 1 ? singular : plural}`;
+  else                                  el.textContent = `${filtrados} de ${total} ${plural}`;
+}
+
+function renderHistorial() {
+  const tbody   = document.getElementById('body-historial');
+  const statsEl = document.getElementById('historial-stats');
+
+  // Destruir charts previos
+  Object.values(historialCharts).forEach(ch => ch.destroy());
+  historialCharts = {};
+
+  const todasCerradas = coberturas.filter(c => c.cerrada);
+
+  // Aplicar filtro de fechas (por fechaCierre)
+  const cerradas = aplicarFiltroFecha(todasCerradas, c => c.fechaCierre, 'historial');
+
+  actualizarContadorFiltro('historial', cerradas.length, todasCerradas.length, 'cobertura', 'coberturas');
+  syncFiltroBar('historial');
+
+  if (!todasCerradas.length) {
+    tbody.innerHTML = `<tr><td colspan="12">
+      <div class="empty"><div class="empty-icon">📂</div>
+      <p>Todavía no cerraste ninguna cobertura.</p></div></td></tr>`;
+    statsEl.innerHTML = '';
+    return;
+  }
+
+  if (!cerradas.length) {
+    tbody.innerHTML = `<tr><td colspan="12">
+      <div class="empty"><div class="empty-icon">🔍</div>
+      <p>No hay coberturas cerradas en el período seleccionado.</p></div></td></tr>`;
+    statsEl.innerHTML = '';
+    return;
+  }
+
+  // ── Stats del historial ──
+  let totalGanancia = 0;
+  let totalPerdida  = 0;
+  let sinDato       = 0;
+
+  const filasHtml = cerradas.map((cob, i) => {
+    const ultimoCierre = getUltimoCierreHasta(cob.contrato, cob.fechaCierre);
+    let pnl = null;
+    let precioRef = null;
+    let precioRefStr = '—';
+    let notaFecha = '';
+
+    if (ultimoCierre) {
+      precioRef    = ultimoCierre.precio;
+      precioRefStr = fmtPx(precioRef);
+      pnl          = calcPnl(cob, precioRef);
+      notaFecha    = ultimoCierre.fecha !== cob.fechaCierre
+        ? `<span title="Último cierre disponible: ${fmtDate(ultimoCierre.fecha)}"
+               style="font-size:0.7rem;color:#64748b;margin-left:4px;">*${fmtDate(ultimoCierre.fecha)}</span>`
+        : '';
+    } else { sinDato++; }
+
+    if (pnl !== null) { pnl >= 0 ? (totalGanancia += pnl) : (totalPerdida += pnl); }
+
+    const diffPx  = precioRef !== null ? precioRef - cob.precio : null;
+    const diffStr = diffPx !== null
+      ? `<span style="font-size:0.72rem;color:#64748b;"> (${diffPx >= 0 ? '+' : ''}${fmtPx(diffPx)})</span>`
+      : '';
+
+    const pnlStr = pnl !== null
+      ? `<span class="${pnl >= 0 ? 'pos' : 'neg'}" style="font-weight:800;">${pnl >= 0 ? '+' : ''}${fmtARS(pnl)}</span>`
+      : '<span class="neu">Sin datos</span>';
+
+    return `
+      <tr class="hist-row-clickable" onclick="toggleHistorialDetalle(${cob.id})">
+        <td><span class="chevron-icon" id="chev-${cob.id}">▶</span>${i + 1}</td>
+        <td>${fmtDate(cob.fecha)}</td>
+        <td>${fmtDate(cob.fechaCierre)}</td>
+        <td><span class="contract-tag">${cob.contrato}</span></td>
+        <td><span class="badge badge-${cob.lado === 'V' ? 'venta' : 'compra'}">${cob.lado === 'V' ? '↓ Venta' : '↑ Compra'}</span></td>
+        <td style="font-family:monospace;font-weight:700;">${fmtPx(cob.precio)}</td>
+        <td style="font-family:monospace;">${precioRefStr}${notaFecha}${diffStr}</td>
+        <td>${cob.cantidad.toLocaleString('es-AR')}</td>
+        <td style="color:#94a3b8;">USD ${(cob.cantidad * 1000).toLocaleString('es-AR')}</td>
+        <td>${pnlStr}</td>
+        <td style="color:#64748b;font-size:0.82rem;">${cob.notas || '—'}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();eliminarCobertura(${cob.id})" title="Eliminar del historial">🗑</button></td>
+      </tr>
+      <tr class="hist-detalle-row" id="detalle-hist-${cob.id}" style="display:none;">
+        <td colspan="12">${buildDetalleHistorial(cob)}</td>
+      </tr>`;
+  });
+
+  tbody.innerHTML = filasHtml.join('');
+
+  const totalNeto = totalGanancia + totalPerdida;
+  statsEl.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Coberturas cerradas</div>
+      <div class="stat-value" style="color:#94a3b8;">${cerradas.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Ganancia acumulada</div>
+      <div class="stat-value pos" style="font-size:1.2rem;">${fmtARS(totalGanancia)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pérdida acumulada</div>
+      <div class="stat-value neg" style="font-size:1.2rem;">${fmtARS(totalPerdida)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Resultado neto</div>
+      <div class="stat-value ${totalNeto >= 0 ? 'pos' : 'neg'}">${totalNeto >= 0 ? '+' : ''}${fmtARS(totalNeto)}</div>
+    </div>
+    ${sinDato ? `<div class="stat-card" style="border-color:#b45309;">
+      <div class="stat-label" style="color:#b45309;">Sin precio de cierre</div>
+      <div class="stat-value" style="color:#fbbf24;font-size:1.2rem;">${sinDato}</div>
+      <div class="stat-sub">Cargá cierres para calcular</div>
+    </div>` : ''}
+  `;
+}
+
+// ─────────────────────────────────────────
+// MODAL GRÁFICO EXPANDIDO
+// ─────────────────────────────────────────
+function abrirGraficoModal(cobId) {
+  const cob = coberturas.find(c => c.id === cobId);
+  if (!cob) return;
+
+  const movs = getCierresCerrada(cob);
+  if (!movs.length) return;
+
+  // Destruir chart previo del modal
+  if (modalChart) { modalChart.destroy(); modalChart = null; }
+
+  // Título
+  const lado = cob.lado === 'V' ? '↓ Venta' : '↑ Compra';
+  document.getElementById('modal-titulo').innerHTML =
+    `📉 <span class="contract-tag">${cob.contrato}</span>
+     &nbsp;${lado} · ${fmtDate(cob.fecha)} → ${fmtDate(cob.fechaCierre)}
+     &nbsp;<span style="color:#64748b;font-size:0.8rem;">Cob. @ ${fmtPx(cob.precio)} · ${cob.cantidad} contratos</span>`;
+
+  const labels  = movs.map(c => fmtDate(c.fecha));
+  const pnlAcum = movs.map(c => calcPnl(cob, c.precio));
+  const pnlDia  = movs.map((c, i) => {
+    if (i === 0) return calcPnl(cob, c.precio);
+    return calcPnl(cob, c.precio) - calcPnl(cob, movs[i - 1].precio);
+  });
+  const precios = movs.map(c => c.precio);
+
+  const finalPnl = pnlAcum[pnlAcum.length - 1];
+  const lineCol  = finalPnl >= 0 ? '#34d399' : '#f87171';
+
+  // Mostrar modal antes de crear el chart (necesita dimensiones reales)
+  document.getElementById('grafico-modal').classList.add('open');
+
+  modalChart = new Chart(
+    document.getElementById('modal-chart-canvas').getContext('2d'),
+    {
+      data: {
+        labels,
+        datasets: [
+          {
+            type: 'line',
+            label: 'P&L acumulado (ARS)',
+            data: pnlAcum,
+            borderColor: lineCol,
+            backgroundColor: lineCol + '15',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4,
+            pointHoverRadius: 7,
+            borderWidth: 2.5,
+            yAxisID: 'yAcum',
+            order: 1,
+          },
+          {
+            type: 'bar',
+            label: 'P&L diario (ARS)',
+            data: pnlDia,
+            backgroundColor: pnlDia.map(v => v >= 0 ? 'rgba(52,211,153,0.4)' : 'rgba(248,113,113,0.4)'),
+            borderColor:     pnlDia.map(v => v >= 0 ? '#34d399' : '#f87171'),
+            borderWidth: 1.5,
+            borderRadius: 3,
+            yAxisID: 'yDia',
+            order: 2,
+          },
+          {
+            type: 'line',
+            label: 'Precio cierre (ARS/USD)',
+            data: precios,
+            borderColor: '#60a5fa',
+            borderDash: [5, 4],
+            borderWidth: 1.5,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            fill: false,
+            tension: 0.2,
+            yAxisID: 'yPrecio',
+            order: 0,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            display: true,
+            position: 'top',
+            labels: { color: '#94a3b8', font: { size: 12 }, padding: 18, usePointStyle: true }
+          },
+          tooltip: {
+            backgroundColor: '#1e293b',
+            borderColor: '#334155',
+            borderWidth: 1,
+            padding: 12,
+            callbacks: {
+              label: ctx => {
+                const v = ctx.parsed.y;
+                if (ctx.dataset.yAxisID === 'yPrecio') return `  ${ctx.dataset.label}: ${fmtPx(v)}`;
+                return `  ${ctx.dataset.label}: ${fmtARS(v)}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: '#64748b', font: { size: 11 }, maxTicksLimit: 14 },
+            grid:  { color: '#1e293b' }
+          },
+          yAcum: {
+            position: 'left',
+            title: { display: true, text: 'P&L acum. (ARS)', color: lineCol, font: { size: 10 } },
+            ticks: { color: '#64748b', font: { size: 10 }, callback: v => fmtARS(v) },
+            grid:  { color: '#1e293b' }
+          },
+          yDia: {
+            position: 'right',
+            title: { display: true, text: 'P&L diario (ARS)', color: '#64748b', font: { size: 10 } },
+            ticks: { color: '#64748b', font: { size: 10 }, callback: v => fmtARS(v) },
+            grid:  { drawOnChartArea: false }
+          },
+          yPrecio: {
+            position: 'right',
+            title: { display: true, text: 'Precio (ARS/USD)', color: '#60a5fa', font: { size: 10 } },
+            ticks: { color: '#60a5fa', font: { size: 10 }, callback: v => fmtPx(v) },
+            grid:  { drawOnChartArea: false }
+          }
+        }
+      }
+    }
+  );
+}
+
+function cerrarGraficoModal(event) {
+  // Si se pasó un evento, solo cerrar si fue clic en el overlay (no en el box)
+  if (event && event.target !== document.getElementById('grafico-modal')) return;
+  document.getElementById('grafico-modal').classList.remove('open');
+  if (modalChart) { modalChart.destroy(); modalChart = null; }
+}
+
+// Cerrar con Escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') cerrarGraficoModal();
+});
+
+// ─────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────
+(async function init() {
+  // Mostrar estado de carga
+  document.getElementById('body-coberturas').innerHTML =
+    `<tr><td colspan="10" style="text-align:center;padding:32px;color:#475569;">⏳ Cargando datos...</td></tr>`;
+
+  try {
+    await loadFromSupabase();
+  } catch(e) {
+    document.getElementById('body-coberturas').innerHTML =
+      `<tr><td colspan="10" style="text-align:center;padding:32px;color:#f87171;">
+        ❌ No se pudo conectar con la base de datos.<br>
+        <span style="font-size:0.8rem;color:#64748b;">${e.message}</span>
+      </td></tr>`;
+    return;
+  }
+
+  // Fecha default = hoy
+  const hoy = new Date().toISOString().split('T')[0];
+  document.getElementById('c-fecha').value  = hoy;
+  document.getElementById('cl-fecha').value = hoy;
+
+  populateContratoSelects();
+  renderCoberturas();
+  renderCierres();
+})();
+</script>
+</body>
+</html>
