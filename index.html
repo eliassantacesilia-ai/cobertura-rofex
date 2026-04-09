@@ -571,6 +571,9 @@
     <a href="https://rofex.primary.ventures/fyo/futurosfinancieros" target="_blank" class="header-btn" style="background:#0f4c75;">
       🔗 Ver ROFEX
     </a>
+    <button id="btn-trigger" class="header-btn" onclick="triggerUpdate()" style="background:#166534;">
+      🔄 Actualizar TC
+    </button>
   </div>
 
   <!-- Toast de feedback -->
@@ -870,6 +873,52 @@
 </div>
 
 <script>
+
+// ─────────────────────────────────────────
+// BOTÓN ACTUALIZAR TC — dispara GitHub Action
+// ─────────────────────────────────────────
+const GH_TOKEN = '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';
+const GH_WORKFLOW_URL = 'https://api.github.com/repos/eliassantacesilia-ai/cobertura-rofex/actions/workflows/update-rofex.yml/dispatches';
+
+async function triggerUpdate() {
+  const btn = document.getElementById('btn-trigger');
+  btn.disabled = true;
+  btn.textContent = '⏳ Actualizando...';
+  mostrarToast('info', '🔄 Actualizando TC...', 'Se disparó el proceso. Los datos estarán listos en ~1 minuto.');
+
+  try {
+    const res = await fetch(GH_WORKFLOW_URL, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${GH_TOKEN}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ ref: 'main' })
+    });
+
+    if (res.status === 204) {
+      mostrarToast('info', '✅ Proceso iniciado', 'Los datos se actualizarán en ~1 minuto. Recargá la página para verlos.');
+      setTimeout(() => {
+        loadFromSupabase().then(() => {
+          populateContratoSelects();
+          renderCoberturas();
+          renderCierres();
+          mostrarToast('success', '✅ Datos actualizados', `${cierres.length} cierres cargados.`);
+        });
+      }, 60000);
+    } else {
+      mostrarToast('error', '❌ Error', `No se pudo disparar la actualización (status ${res.status}).`);
+    }
+  } catch(e) {
+    mostrarToast('error', '❌ Error', e.message);
+  } finally {
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = '🔄 Actualizar TC';
+    }, 65000);
+  }
+}
 
 // ─────────────────────────────────────────
 // EXPORTAR CSV
