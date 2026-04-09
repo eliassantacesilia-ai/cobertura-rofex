@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 # ── Configuración ────────────────────────────────────────────────
 ROFEX_BASE   = "https://rofex.primary.ventures"
 AR_OFFSET    = timezone(timedelta(hours=-3))
-DIAS_ATRAS   = 7   # trae la última semana
+DIAS_ATRAS   = 45  # temporal para carga histórica — volver a 7 después
 
 SUPABASE_URL = os.environ["SUPABASE_URL"]
 SUPABASE_KEY = os.environ["SUPABASE_KEY"]
@@ -68,6 +68,40 @@ def fetch_series_contrato(opener, contrato, desde_fecha):
         for s in data.get("series", [])
         if s.get("c") is not None
     ]
+
+
+# ── Forward fill: completa días sin precio con el último conocido ─
+def forward_fill(todos_registros):
+    """
+    Para cada contrato, rellena los días sin cierre usando el último
+    precio disponible (forward fill). Solo rellena fechas que existen
+    en al menos otro contrato — no inventa fechas fuera del mercado.
+    """
+    from collections import defaultdict
+
+    # Todas las fechas de trading (unión de todos los contratos)
+    all_dates = sorted(set(r["fecha"] for r in todos_registros))
+
+    # Agrupar precios por contrato
+    por_contrato = defaultdict(dict)
+    for r in todos_registros:
+        por_contrato[r["contrato"]][r["fecha"]] = r["precio"]
+
+    resultado = []
+    for contrato, precios in por_contrato.items():
+        ultimo = None
+        for fecha in all_dates:
+            if fecha in precios:
+                ultimo = precios[fecha]
+                resultado.append({"fecha": fecha, "contrato": contrato, "precio": ultimo})
+            elif ultimo is not None:
+                # Día sin cierre → replicar último precio conocido
+                resultado.append({"fecha": fecha, "contrato": contrato, "precio": ultimo})
+
+    filled = len(resultado) - len(todos_registros)
+    if filled > 0:
+        print(f"  📅 Forward fill: {filled} días rellenados")
+    return resultado
 
 
 # ── Escribir en Supabase ─────────────────────────────────────────
@@ -128,6 +162,8 @@ def main():
     if not todos:
         print("❌ No se obtuvo ningún dato. Verificá la conexión.")
         raise SystemExit(1)
+
+    todos = forward_fill(todos)
 
     print(f"\n🗑️  Borrando registros desde {desde.strftime('%Y-%m-%d')}...")
     delete_desde_supabase(desde)
