@@ -527,6 +527,10 @@
     margin-left: 6px;
   }
   .btn-export:hover { background: #14532d; color: #86efac; }
+  .th-sort { cursor: pointer; user-select: none; white-space: nowrap; }
+  .th-sort:hover { color: #93c5fd; }
+  .th-sort span { font-size: 0.75rem; opacity: 0.5; margin-left: 3px; }
+  .th-sort span.asc, .th-sort span.desc { opacity: 1; color: #60a5fa; }
 
   /* ── CHECKBOXES GRÁFICO ── */
   .check-contrato {
@@ -728,10 +732,10 @@
       <table id="tabla-cierres">
         <thead>
           <tr>
-            <th>Fecha</th>
-            <th>Contrato</th>
-            <th>Precio cierre</th>
-            <th>Var. diaria (puntos)</th>
+            <th class="th-sort" onclick="sortCierres('fecha')">Fecha <span id="sort-cierres-fecha">↕</span></th>
+            <th class="th-sort" onclick="sortCierres('contrato')">Contrato <span id="sort-cierres-contrato">↕</span></th>
+            <th class="th-sort" onclick="sortCierres('precio')">Precio cierre <span id="sort-cierres-precio">↕</span></th>
+            <th class="th-sort" onclick="sortCierres('variacion')">Var. diaria (puntos) <span id="sort-cierres-variacion">↕</span></th>
             <th>Acciones</th>
           </tr>
         </thead>
@@ -2202,13 +2206,62 @@ async function eliminarCierre(id) {
   }
 }
 
+let cierresSortCol = 'fecha';
+let cierresSortDir = 'desc';
+
+function sortCierres(col) {
+  if (cierresSortCol === col) {
+    cierresSortDir = cierresSortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    cierresSortCol = col;
+    cierresSortDir = col === 'fecha' ? 'desc' : 'asc';
+  }
+  renderCierres();
+}
+
+function updateSortIndicators() {
+  ['fecha','contrato','precio','variacion'].forEach(col => {
+    const el = document.getElementById(`sort-cierres-${col}`);
+    if (!el) return;
+    if (col === cierresSortCol) {
+      el.textContent = cierresSortDir === 'asc' ? '↑' : '↓';
+      el.className = cierresSortDir;
+    } else {
+      el.textContent = '↕';
+      el.className = '';
+    }
+  });
+}
+
 function renderCierres() {
   const filtroContrato = document.getElementById('filtro-contrato-cierres')?.value || '';
   const tbody          = document.getElementById('body-cierres');
 
   const todosFiltrados = cierres.filter(c => !filtroContrato || c.contrato === filtroContrato);
-  const datos = aplicarFiltroFecha(todosFiltrados, c => c.fecha, 'cierres')
-    .sort((a, b) => (a.contrato + a.fecha).localeCompare(b.contrato + b.fecha));
+  let datos = aplicarFiltroFecha(todosFiltrados, c => c.fecha, 'cierres');
+
+  // Calcular variación para poder ordenar por ella
+  const datosConVar = datos.map(c => {
+    const ant = cierres.filter(x => x.contrato === c.contrato && x.fecha < c.fecha)
+      .sort((a,b) => b.fecha.localeCompare(a.fecha))[0];
+    return { ...c, variacion: ant ? c.precio - ant.precio : null };
+  });
+
+  datosConVar.sort((a, b) => {
+    let va, vb;
+    if (cierresSortCol === 'fecha')     { va = a.fecha;     vb = b.fecha; }
+    else if (cierresSortCol === 'contrato') { va = a.contrato; vb = b.contrato; }
+    else if (cierresSortCol === 'precio')   { va = a.precio;   vb = b.precio; }
+    else if (cierresSortCol === 'variacion') {
+      va = a.variacion ?? -Infinity;
+      vb = b.variacion ?? -Infinity;
+    }
+    if (va < vb) return cierresSortDir === 'asc' ? -1 : 1;
+    if (va > vb) return cierresSortDir === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  updateSortIndicators();
 
   syncFiltroBar('cierres');
   actualizarContadorFiltro('cierres', datos.length, todosFiltrados.length, 'cierre', 'cierres');
@@ -2227,17 +2280,11 @@ function renderCierres() {
     return;
   }
 
-  tbody.innerHTML = datos.map(c => {
-    // Variación respecto al cierre anterior del mismo contrato
-    const anteriores = cierres
-      .filter(x => x.contrato === c.contrato && x.fecha < c.fecha)
-      .sort((a, b) => b.fecha.localeCompare(a.fecha));
-    const ant = anteriores[0];
+  tbody.innerHTML = datosConVar.map(c => {
     let varStr = '<span class="neu">—</span>';
-    if (ant) {
-      const v = c.precio - ant.precio;
-      const cls = v > 0 ? 'pos' : v < 0 ? 'neg' : 'neu';
-      varStr = `<span class="${cls}">${v > 0 ? '+' : ''}${fmtPx(v)}</span>`;
+    if (c.variacion !== null) {
+      const cls = c.variacion > 0 ? 'pos' : c.variacion < 0 ? 'neg' : 'neu';
+      varStr = `<span class="${cls}">${c.variacion > 0 ? '+' : ''}${fmtPx(c.variacion)}</span>`;
     }
     return `<tr>
       <td>${fmtDate(c.fecha)}</td>
