@@ -1954,10 +1954,25 @@ async function sbFetch(path, options = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+// Carga todas las páginas de un endpoint paginado (Supabase limita a 1000 por request).
+// Llama a sbFetch en lotes de 1000 hasta agotar los registros.
+async function fetchAllPages(base) {
+  const PAGE = 1000;
+  let all = [], offset = 0;
+  while (true) {
+    const batch = await sbFetch(`${base}&limit=${PAGE}&offset=${offset}`);
+    if (!batch || batch.length === 0) break;
+    all = all.concat(batch);
+    if (batch.length < PAGE) break;   // última página: terminamos
+    offset += PAGE;
+  }
+  return all;
+}
+
 async function loadFromSupabase() {
   const [cobData, cierData] = await Promise.all([
     sbFetch('coberturas?select=*&order=id'),
-    sbFetch('cierres?select=*&order=fecha,contrato&limit=10000')
+    fetchAllPages('cierres?select=*&order=fecha,contrato')
   ]);
   coberturas = (cobData || []).map(c => ({
     id: c.id, fecha: c.fecha, contrato: c.contrato, lado: c.lado,
@@ -3027,7 +3042,7 @@ function buildDetalleHistorial(cob) {
 // Estado de filtro por solapa
 const tabFiltros = {
   coberturas:  { desde: null, hasta: null, preset: 'todo' },
-  cierres:     { desde: null, hasta: null, preset: 'todo' },
+  cierres:     { desde: null, hasta: null, preset: 'mes' },
   seguimiento: { desde: null, hasta: null, preset: 'todo' },
   grafico:     { desde: null, hasta: null, preset: 'todo' },
   historial:   { desde: null, hasta: null, preset: 'todo' },
@@ -3403,7 +3418,7 @@ document.addEventListener('keydown', e => {
 
   populateContratoSelects();
   renderCoberturas();
-  renderCierres();
+  setTabPreset('cierres', 'mes');   // arranca mostrando último mes por defecto
 })();
 </script>
 </body>
