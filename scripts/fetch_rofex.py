@@ -2,6 +2,9 @@
 """
 Script para GitHub Actions — Fetch ROFEX → Supabase
 Corre automáticamente a las 8:00 AM ARS (11:00 UTC) cada día hábil.
+
+Estrategia: INSERT con ignore-duplicates (nunca borra datos existentes).
+Forward fill semilla con el último precio conocido de Supabase.
 """
 
 import http.cookiejar
@@ -9,12 +12,13 @@ import json
 import os
 import urllib.request
 import urllib.parse
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 # ── Configuración ────────────────────────────────────────────────
 ROFEX_BASE   = "https://rofex.primary.ventures"
 AR_OFFSET    = timezone(timedelta(hours=-3))
-DIAS_ATRAS   = 7   # trae la última semana
+DIAS_ATRAS   = 30   # temporal para recuperar abril — volver a 7 después
 
 SUPABASE_URL = os.environ["SUPABASE_URL"]
 SUPABASE_KEY = os.environ["SUPABASE_KEY"]
@@ -24,6 +28,12 @@ CONTRATOS = [
     "SEP26", "OCT26", "NOV26", "DIC26",
     "ENE27", "FEB27", "MAR27", "ABR27", "MAY27", "JUN27",
 ]
+
+SB_HEADERS = {
+    "apikey":        SUPABASE_KEY,
+    "Authorization": f"Bearer {SUPABASE_KEY}",
+    "Content-Type":  "application/json",
+}
 
 # ── Sesión HTTP (cookie jar para ROFEX) ──────────────────────────
 def get_opener():
@@ -70,68 +80,89 @@ def fetch_series_contrato(opener, contrato, desde_fecha):
     ]
 
 
-# ── Forward fill: completa días sin precio con el último conocido ─
-def forward_fill(todos_registros):
+# ── Último precio conocido por contrato (semilla para forward fill) ─
+def get_ultimos_precios(desde_fecha):
     """
-    Para cada contrato, rellena los días sin cierre usando el último
-    precio disponible (forward fill). Solo rellena fechas que existen
-    en al menos otro contrato — no inventa fechas fuera del mercado.
+    Para cada contrato, busca en Supabase el último precio conocido
+    ANTES del período que vamos a procesar. Sirve como semilla del
+    forward fill para contratos que no operaron en el período.
     """
-    from collections import defaultdict
+    desde_str = desde_fecha.strftime("%Y-%m-%d")
+    ultimos = {}
+    for contrato in CONTRATOS:
+        url = (
+            f"{SUPABASE_URL}/rest/v1/cierres"
+            f"?contrato=eq.{contrato}"
+            f"&fecha=lt.{desde_str}"
+            f"&order=fecha.desc&limit=1&select=precio"
+        )
+        req = urllib.request.Request(url)
+        for k, v in SB_HEADERS.items():
+            req.add_header(k, v)
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                data = json.loads(r.read())
+            if data:
+                ultimos[contrato] = data[0]["precio"]
+        except Exception:
+            pass  # si falla, el forward fill simplemente no tiene semilla
+    return ultimos
 
-    # Todas las fechas de trading (unión de todos los contratos)
+
+# ── Forward fill ────────────────────────────────────────────────
+def forward_fill(todos_registros, ultimos_conocidos):
+    """
+    Para cada contrato, rellena los días de trading sin precio usando
+    el último precio disponible. La semilla inicial viene de Supabase.
+    Solo usa fechas donde al menos un contrato tiene precio real.
+    """
     all_dates = sorted(set(r["fecha"] for r in todos_registros))
+    if not all_dates:
+        return todos_registros
 
-    # Agrupar precios por contrato
     por_contrato = defaultdict(dict)
     for r in todos_registros:
         por_contrato[r["contrato"]][r["fecha"]] = r["precio"]
 
     resultado = []
-    for contrato, precios in por_contrato.items():
-        ultimo = None
+    filled = 0
+    for contrato in CONTRATOS:
+        ultimo = ultimos_conocidos.get(contrato)
         for fecha in all_dates:
-            if fecha in precios:
-                ultimo = precios[fecha]
+            if fecha in por_contrato.get(contrato, {}):
+                ultimo = por_contrato[contrato][fecha]
                 resultado.append({"fecha": fecha, "contrato": contrato, "precio": ultimo})
             elif ultimo is not None:
-                # Día sin cierre → replicar último precio conocido
                 resultado.append({"fecha": fecha, "contrato": contrato, "precio": ultimo})
+                filled += 1
 
-    filled = len(resultado) - len(todos_registros)
     if filled > 0:
-        print(f"  📅 Forward fill: {filled} días rellenados")
+        print(f"  📅 Forward fill: {filled} entradas generadas")
     return resultado
 
 
-# ── Escribir en Supabase ─────────────────────────────────────────
-def delete_desde_supabase(desde_fecha):
-    """Borra todos los cierres desde una fecha para re-insertar frescos."""
-    desde_str = desde_fecha.strftime("%Y-%m-%d")
-    url = f"{SUPABASE_URL}/rest/v1/cierres?fecha=gte.{desde_str}"
-    req = urllib.request.Request(url, method="DELETE")
-    req.add_header("apikey",        SUPABASE_KEY)
-    req.add_header("Authorization", f"Bearer {SUPABASE_KEY}")
-    req.add_header("Prefer",        "return=minimal")
-    with urllib.request.urlopen(req, timeout=30) as r:
-        r.read()
-
+# ── Insertar en Supabase (nunca borra, ignora duplicados) ────────
 def insert_supabase(registros):
-    """Inserta cierres en Supabase (sin duplicados porque borramos antes)."""
+    """Inserta cierres nuevos. Si ya existe (fecha+contrato), lo ignora."""
     if not registros:
         return 0
 
-    url  = f"{SUPABASE_URL}/rest/v1/cierres"
-    data = json.dumps(registros).encode("utf-8")
-    req  = urllib.request.Request(url, data=data, method="POST")
-    req.add_header("apikey",        SUPABASE_KEY)
-    req.add_header("Authorization", f"Bearer {SUPABASE_KEY}")
-    req.add_header("Content-Type",  "application/json")
-    req.add_header("Prefer",        "return=minimal")
+    # Procesar en lotes de 500 para evitar timeouts
+    lote = 500
+    total = 0
+    for i in range(0, len(registros), lote):
+        chunk = registros[i:i+lote]
+        url   = f"{SUPABASE_URL}/rest/v1/cierres"
+        data  = json.dumps(chunk).encode("utf-8")
+        req   = urllib.request.Request(url, data=data, method="POST")
+        for k, v in SB_HEADERS.items():
+            req.add_header(k, v)
+        req.add_header("Prefer", "resolution=ignore-duplicates,return=minimal")
+        with urllib.request.urlopen(req, timeout=60) as r:
+            r.read()
+        total += len(chunk)
 
-    with urllib.request.urlopen(req, timeout=60) as r:
-        r.read()
-    return len(registros)
+    return total
 
 
 # ── Main ─────────────────────────────────────────────────────────
@@ -139,12 +170,18 @@ def main():
     ahora = datetime.now(AR_OFFSET)
     print(f"[{ahora.strftime('%Y-%m-%d %H:%M')} ARS] Iniciando fetch ROFEX → Supabase")
 
-    opener  = get_opener()
-    desde   = datetime.now(timezone.utc) - timedelta(days=DIAS_ATRAS)
+    opener = get_opener()
+    desde  = datetime.now(timezone.utc) - timedelta(days=DIAS_ATRAS)
 
-    todos       = []
-    exitosos    = []
-    con_error   = []
+    # Buscar último precio conocido por contrato (semilla forward fill)
+    print("  🔍 Obteniendo últimos precios conocidos de Supabase...")
+    ultimos = get_ultimos_precios(desde)
+    print(f"     Semillas disponibles: {len(ultimos)}/{len(CONTRATOS)} contratos")
+
+    todos     = []
+    exitosos  = []
+    sin_datos = []
+    con_error = []
 
     for contrato in CONTRATOS:
         try:
@@ -154,26 +191,28 @@ def main():
                 exitosos.append(contrato)
                 print(f"  {contrato}: {len(cierres)} días · último {cierres[-1]['precio']}")
             else:
-                print(f"  {contrato}: sin datos en el período")
+                sin_datos.append(contrato)
+                print(f"  {contrato}: sin datos nuevos de ROFEX")
         except Exception as e:
             con_error.append(contrato)
             print(f"  {contrato}: ❌ {e}")
 
     if not todos:
-        print("❌ No se obtuvo ningún dato. Verificá la conexión.")
-        raise SystemExit(1)
+        print("⚠️  ROFEX no devolvió datos. No se modifica Supabase.")
+        return  # salida limpia, sin borrar nada
 
-    todos = forward_fill(todos)
+    # Forward fill usando semilla de Supabase
+    todos_filled = forward_fill(todos, ultimos)
 
-    print(f"\n🗑️  Borrando registros desde {desde.strftime('%Y-%m-%d')}...")
-    delete_desde_supabase(desde)
-    print(f"💾 Insertando {len(todos)} registros...")
-    insert_supabase(todos)
+    print(f"\n💾 Insertando {len(todos_filled)} registros (ignorando duplicados)...")
+    insert_supabase(todos_filled)
 
-    print(f"\n✅ {len(todos)} registros enviados a Supabase")
-    print(f"   Contratos OK: {exitosos}")
+    print(f"\n✅ Listo")
+    print(f"   Con datos: {exitosos}")
+    if sin_datos:
+        print(f"   Sin datos ROFEX (forward-filled): {sin_datos}")
     if con_error:
-        print(f"   Con error:    {con_error}")
+        print(f"   Con error: {con_error}")
 
 
 if __name__ == "__main__":
