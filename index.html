@@ -363,6 +363,69 @@
   .chevron-icon.open { transform: rotate(90deg); color: #60a5fa; }
 
   /* ── MODAL GRÁFICO ── */
+  /* ── Modal cierre parcial ── */
+  .cierre-modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6); z-index: 9999;
+    align-items: center; justify-content: center;
+  }
+  .cierre-modal-overlay.open { display: flex; }
+  .cierre-modal-box {
+    background: #1e293b; border-radius: 14px;
+    border: 1px solid #334155; padding: 28px 32px;
+    width: 420px; max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .cierre-modal-title {
+    font-size: 1rem; font-weight: 700; color: #f1f5f9; margin-bottom: 4px;
+  }
+  .cierre-modal-sub {
+    font-size: 0.78rem; color: #64748b; margin-bottom: 20px;
+  }
+  .cierre-modal-info {
+    background: #0f172a; border-radius: 8px; padding: 12px 16px;
+    margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .cierre-modal-info span { font-size: 0.75rem; color: #94a3b8; }
+  .cierre-modal-info strong { font-size: 0.9rem; color: #e2e8f0; }
+  .cierre-modal-fields { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+  .cierre-modal-field label { display: block; font-size: 0.75rem; color: #94a3b8; margin-bottom: 5px; font-weight: 600; }
+  .cierre-modal-field input {
+    width: 100%; box-sizing: border-box;
+    padding: 9px 12px; border-radius: 8px;
+    border: 1px solid #334155; background: #0f172a;
+    color: #f1f5f9; font-size: 0.9rem;
+  }
+  .cierre-modal-field input:focus { outline: none; border-color: #2563eb; }
+  .cierre-modal-field .cierre-slider-wrap {
+    display: flex; align-items: center; gap: 10px; margin-top: 6px;
+  }
+  .cierre-modal-field input[type=range] {
+    flex: 1; accent-color: #f59e0b; border: none; background: none; padding: 0;
+  }
+  .cierre-modal-field .cierre-qty-display {
+    font-size: 0.85rem; color: #f59e0b; font-weight: 700;
+    min-width: 60px; text-align: right;
+  }
+  .cierre-modal-pct-bar {
+    height: 4px; border-radius: 2px; background: #1e293b;
+    margin-top: 8px; overflow: hidden;
+  }
+  .cierre-modal-pct-fill { height: 100%; background: #f59e0b; border-radius: 2px; transition: width .1s; }
+  .cierre-modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+  .cierre-modal-btns .btn-cancelar {
+    padding: 9px 20px; border-radius: 8px; border: 1px solid #334155;
+    background: transparent; color: #94a3b8; cursor: pointer; font-size: 0.85rem;
+  }
+  .cierre-modal-btns .btn-cancelar:hover { background: #1e293b; color: #e2e8f0; }
+  .cierre-modal-btns .btn-confirmar {
+    padding: 9px 24px; border-radius: 8px; border: none;
+    background: #f59e0b; color: #1e293b; cursor: pointer;
+    font-size: 0.85rem; font-weight: 700;
+  }
+  .cierre-modal-btns .btn-confirmar:hover { background: #fbbf24; }
+  .cierre-modal-btns .btn-confirmar:disabled { opacity: .5; cursor: not-allowed; }
+
   .grafico-modal-overlay {
     display: none;
     position: fixed;
@@ -1177,6 +1240,44 @@
         </div>
       </div>
       <div id="cob-scenarios-out"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL CIERRE PARCIAL ── -->
+<div class="cierre-modal-overlay" id="cierre-modal">
+  <div class="cierre-modal-box">
+    <div class="cierre-modal-title" id="cierre-modal-title">🔒 Cerrar cobertura</div>
+    <div class="cierre-modal-sub" id="cierre-modal-sub"></div>
+
+    <div class="cierre-modal-info" id="cierre-modal-info"></div>
+
+    <div class="cierre-modal-fields">
+      <div class="cierre-modal-field">
+        <label>Fecha de cierre</label>
+        <input type="date" id="cierre-modal-fecha">
+      </div>
+      <div class="cierre-modal-field">
+        <label>Cantidad de contratos a cerrar</label>
+        <div class="cierre-slider-wrap">
+          <input type="range" id="cierre-modal-slider" min="1" max="100" value="100"
+            oninput="syncCierreSlider()">
+          <span class="cierre-qty-display" id="cierre-modal-qty-display">100</span>
+        </div>
+        <div class="cierre-modal-pct-bar">
+          <div class="cierre-modal-pct-fill" id="cierre-modal-pct-fill" style="width:100%"></div>
+        </div>
+        <input type="number" id="cierre-modal-cantidad" min="1" style="margin-top:8px;"
+          oninput="syncCierreCantidad()">
+        <div style="font-size:0.72rem;color:#64748b;margin-top:4px;" id="cierre-modal-qty-hint"></div>
+      </div>
+    </div>
+
+    <div class="cierre-modal-btns">
+      <button class="btn-cancelar" onclick="cerrarCierreModal()">Cancelar</button>
+      <button class="btn-confirmar" id="cierre-modal-confirm" onclick="confirmarCierreCobertura()">
+        Confirmar cierre
+      </button>
     </div>
   </div>
 </div>
@@ -2392,20 +2493,149 @@ async function agregarCobertura() {
   }
 }
 
-async function cerrarCobertura(id) {
+// ── Modal cierre parcial ──
+let _cierreModalId = null;
+
+function cerrarCobertura(id) {
   const cob = coberturas.find(c => c.id === id);
   if (!cob) return;
+  _cierreModalId = id;
+
   const hoy = new Date().toISOString().split('T')[0];
-  if (!confirm(`¿Cerrás la cobertura ${cob.contrato} del ${fmtDate(cob.fecha)}?\n\nVa a quedar guardada en el historial con fecha de cierre ${fmtDate(hoy)}.`)) return;
+  const qty = cob.cantidad || 1;
+
+  // Título y subtítulo
+  document.getElementById('cierre-modal-title').textContent =
+    `🔒 Cerrar — ${cob.contrato}`;
+  document.getElementById('cierre-modal-sub').textContent =
+    `${cob.lado === 'compra' ? '📈 Compra' : '📉 Venta'} · Apertura: ${fmtDate(cob.fecha)}`;
+
+  // Info de la posición
+  document.getElementById('cierre-modal-info').innerHTML = `
+    <div><span>Contratos en cartera</span><br><strong>${qty}</strong></div>
+    <div><span>Precio cobertura</span><br><strong>$ ${fmtPx(cob.precio)}</strong></div>
+    <div><span>Contrato</span><br><strong>${cob.contrato}</strong></div>
+    <div><span>Notas</span><br><strong style="font-size:0.78rem">${cob.notas || '—'}</strong></div>
+  `;
+
+  // Slider y cantidad
+  const slider = document.getElementById('cierre-modal-slider');
+  const cantInput = document.getElementById('cierre-modal-cantidad');
+  slider.max = qty;
+  slider.value = qty;
+  cantInput.max = qty;
+  cantInput.min = 1;
+  cantInput.value = qty;
+  document.getElementById('cierre-modal-fecha').value = hoy;
+  document.getElementById('cierre-modal-qty-hint').textContent =
+    `Máximo: ${qty} contrato${qty !== 1 ? 's' : ''}`;
+  syncCierreSlider();
+
+  document.getElementById('cierre-modal').classList.add('open');
+}
+
+function syncCierreSlider() {
+  const cob = coberturas.find(c => c.id === _cierreModalId);
+  const qty = cob?.cantidad || 1;
+  const val = parseInt(document.getElementById('cierre-modal-slider').value) || 1;
+  document.getElementById('cierre-modal-cantidad').value = val;
+  document.getElementById('cierre-modal-qty-display').textContent = val;
+  const pct = (val / qty) * 100;
+  document.getElementById('cierre-modal-pct-fill').style.width = pct + '%';
+  const btn = document.getElementById('cierre-modal-confirm');
+  btn.textContent = val === qty ? 'Confirmar cierre total' : `Cerrar ${val} de ${qty} contratos`;
+}
+
+function syncCierreCantidad() {
+  const cob = coberturas.find(c => c.id === _cierreModalId);
+  const qty = cob?.cantidad || 1;
+  let val = parseInt(document.getElementById('cierre-modal-cantidad').value) || 1;
+  val = Math.max(1, Math.min(qty, val));
+  document.getElementById('cierre-modal-cantidad').value = val;
+  document.getElementById('cierre-modal-slider').value = val;
+  document.getElementById('cierre-modal-qty-display').textContent = val;
+  const pct = (val / qty) * 100;
+  document.getElementById('cierre-modal-pct-fill').style.width = pct + '%';
+  const btn = document.getElementById('cierre-modal-confirm');
+  btn.textContent = val === qty ? 'Confirmar cierre total' : `Cerrar ${val} de ${qty} contratos`;
+}
+
+function cerrarCierreModal() {
+  document.getElementById('cierre-modal').classList.remove('open');
+  _cierreModalId = null;
+}
+
+async function confirmarCierreCobertura() {
+  const id  = _cierreModalId;
+  const cob = coberturas.find(c => c.id === id);
+  if (!cob) return;
+
+  const fechaCierre = document.getElementById('cierre-modal-fecha').value;
+  const cantCerrar  = parseInt(document.getElementById('cierre-modal-cantidad').value) || 1;
+  const cantTotal   = cob.cantidad || 1;
+
+  if (!fechaCierre) { alert('Completá la fecha de cierre.'); return; }
+  if (cantCerrar < 1 || cantCerrar > cantTotal) {
+    alert(`La cantidad debe estar entre 1 y ${cantTotal}.`); return;
+  }
+
+  const btn = document.getElementById('cierre-modal-confirm');
+  btn.disabled = true;
+  btn.textContent = 'Guardando…';
+
   try {
-    await sbFetch(`coberturas?id=eq.${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ cerrada: true, fecha_cierre: hoy })
-    });
-    cob.cerrada = true; cob.fechaCierre = hoy;
+    if (cantCerrar === cantTotal) {
+      // ── Cierre total ── igual que antes
+      await sbFetch(`coberturas?id=eq.${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ cerrada: true, fecha_cierre: fechaCierre })
+      });
+      cob.cerrada = true; cob.fechaCierre = fechaCierre;
+    } else {
+      // ── Cierre parcial ──
+      // 1. Reducir cantidad en la posición activa
+      const nuevaCant = cantTotal - cantCerrar;
+      await sbFetch(`coberturas?id=eq.${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ cantidad: nuevaCant })
+      });
+      cob.cantidad = nuevaCant;
+
+      // 2. Crear registro cerrado con la cantidad parcial
+      const [nuevaCob] = await sbFetch('coberturas', {
+        method: 'POST',
+        body: JSON.stringify({
+          fecha:       cob.fecha,
+          contrato:    cob.contrato,
+          lado:        cob.lado,
+          precio:      cob.precio,
+          cantidad:    cantCerrar,
+          notas:       cob.notas ? `${cob.notas} [cierre parcial]` : 'Cierre parcial',
+          cerrada:     true,
+          fecha_cierre: fechaCierre
+        })
+      });
+      coberturas.push({
+        id: nuevaCob.id,
+        fecha: cob.fecha, contrato: cob.contrato,
+        lado: cob.lado, precio: cob.precio,
+        cantidad: cantCerrar,
+        notas: nuevaCob.notas,
+        cerrada: true, fechaCierre: fechaCierre
+      });
+    }
+
+    cerrarCierreModal();
     renderCoberturas();
     populateContratoSelects();
+    mostrarToast('success', '✅ Cierre registrado',
+      cantCerrar === cantTotal
+        ? `${cob.contrato} cerrado por ${cantCerrar} contratos.`
+        : `${cantCerrar} contratos cerrados. Quedan ${cantTotal - cantCerrar} activos.`
+    );
   } catch(e) {
+    btn.disabled = false;
+    syncCierreSlider();
     alert(`❌ Error al cerrar: ${e.message}`);
   }
 }
@@ -3708,7 +3938,11 @@ function cerrarGraficoModal(event) {
 
 // Cerrar con Escape
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') cerrarGraficoModal();
+  if (e.key === 'Escape') { cerrarGraficoModal(); cerrarCierreModal(); }
+});
+// Cerrar modal cierre al clickear fuera
+document.getElementById('cierre-modal').addEventListener('click', function(e) {
+  if (e.target === this) cerrarCierreModal();
 });
 
 // ─────────────────────────────────────────
