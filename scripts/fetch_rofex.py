@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 # ── Configuración ────────────────────────────────────────────────
 ROFEX_BASE   = "https://rofex.primary.ventures"
 AR_OFFSET    = timezone(timedelta(hours=-3))
-DIAS_ATRAS   = 7    # días hacia atrás para buscar cierres en ROFEX
+DIAS_ATRAS   = 30   # temporal recuperación — volver a 7 después
 
 SUPABASE_URL = os.environ["SUPABASE_URL"]
 SUPABASE_KEY = os.environ["SUPABASE_KEY"]
@@ -110,59 +110,67 @@ def get_ultimos_precios(desde_fecha):
 
 
 # ── Forward fill ────────────────────────────────────────────────
-def forward_fill(todos_registros, ultimos_conocidos):
+def forward_fill_gaps(rofex_data, ultimos_conocidos, desde_fecha):
     """
-    Para cada contrato, rellena los días de trading sin precio usando
-    el último precio disponible. La semilla inicial viene de Supabase.
-    Solo usa fechas donde al menos un contrato tiene precio real.
-    """
-    all_dates = sorted(set(r["fecha"] for r in todos_registros))
-    if not all_dates:
-        return todos_registros
+    Genera entradas forward-fill para TODOS los días hábiles en el rango
+    donde un contrato no tiene datos reales de ROFEX.
 
+    Diferencia clave vs. versión anterior: usa todos los lunes-viernes
+    entre desde_fecha y ayer, no solo las fechas que ROFEX devolvió.
+    Esto garantiza que días como el 8/4 y 9/4 se rellenen aunque ROFEX
+    no los haya devuelto aún (API todavía no tiene el cierre confirmado).
+
+    Solo devuelve los registros a rellenar (no los datos reales).
+    """
+    hoy  = datetime.now(AR_OFFSET).date()
+    ayer = hoy - timedelta(days=1)
+
+    # Todos los días hábiles desde desde_fecha hasta ayer
+    all_dates = []
+    current = desde_fecha.date()
+    while current <= ayer:
+        if current.weekday() < 5:       # 0=lun … 4=vie
+            all_dates.append(current.strftime("%Y-%m-%d"))
+        current += timedelta(days=1)
+
+    if not all_dates:
+        return []
+
+    # Precio real por (contrato, fecha) para saber dónde hay datos
     por_contrato = defaultdict(dict)
-    for r in todos_registros:
+    for r in rofex_data:
         por_contrato[r["contrato"]][r["fecha"]] = r["precio"]
 
-    resultado = []
+    gaps = []
     filled = 0
     for contrato in CONTRATOS:
         ultimo = ultimos_conocidos.get(contrato)
         for fecha in all_dates:
-            if fecha in por_contrato.get(contrato, {}):
-                ultimo = por_contrato[contrato][fecha]
-                resultado.append({"fecha": fecha, "contrato": contrato, "precio": ultimo})
+            precio_real = por_contrato[contrato].get(fecha)
+            if precio_real is not None:
+                ultimo = precio_real          # avanzar cursor con dato real
             elif ultimo is not None:
-                resultado.append({"fecha": fecha, "contrato": contrato, "precio": ultimo})
+                gaps.append({"fecha": fecha, "contrato": contrato, "precio": ultimo})
                 filled += 1
 
     if filled > 0:
-        print(f"  📅 Forward fill: {filled} entradas generadas")
-    return resultado
+        print(f"  📅 Forward fill: {filled} gaps generados")
+    return gaps
 
 
-# ── Insertar en Supabase (nunca borra, ignora duplicados) ────────
-def insert_supabase(registros):
-    """Inserta cierres nuevos. Si ya existe (fecha+contrato), lo ignora."""
-    if not registros:
-        return 0
-
-    # Procesar en lotes de 500 para evitar timeouts
-    lote = 500
-    total = 0
-    for i in range(0, len(registros), lote):
-        chunk = registros[i:i+lote]
+# ── Insertar en Supabase ─────────────────────────────────────────
+def _do_insert(registros, resolution):
+    """Inserta en lotes de 500 con la resolución indicada."""
+    for i in range(0, len(registros), 500):
+        chunk = registros[i:i+500]
         url   = f"{SUPABASE_URL}/rest/v1/cierres?on_conflict=fecha,contrato"
         data  = json.dumps(chunk).encode("utf-8")
         req   = urllib.request.Request(url, data=data, method="POST")
         for k, v in SB_HEADERS.items():
             req.add_header(k, v)
-        req.add_header("Prefer", "resolution=ignore-duplicates,return=minimal")
+        req.add_header("Prefer", f"resolution={resolution},return=minimal")
         with urllib.request.urlopen(req, timeout=60) as r:
             r.read()
-        total += len(chunk)
-
-    return total
 
 
 # ── Main ─────────────────────────────────────────────────────────
@@ -173,13 +181,12 @@ def main():
     opener = get_opener()
     desde  = datetime.now(timezone.utc) - timedelta(days=DIAS_ATRAS)
 
-    # Buscar último precio conocido por contrato (semilla forward fill)
+    # Semilla para forward fill: último precio antes del período
     print("  🔍 Obteniendo últimos precios conocidos de Supabase...")
     ultimos = get_ultimos_precios(desde)
     print(f"     Semillas disponibles: {len(ultimos)}/{len(CONTRATOS)} contratos")
 
     todos     = []
-    exitosos  = []
     sin_datos = []
     con_error = []
 
@@ -188,7 +195,6 @@ def main():
             cierres = fetch_series_contrato(opener, contrato, desde)
             if cierres:
                 todos.extend(cierres)
-                exitosos.append(contrato)
                 print(f"  {contrato}: {len(cierres)} días · último {cierres[-1]['precio']}")
             else:
                 sin_datos.append(contrato)
@@ -199,18 +205,21 @@ def main():
 
     if not todos:
         print("⚠️  ROFEX no devolvió datos. No se modifica Supabase.")
-        return  # salida limpia, sin borrar nada
+        return
 
-    # Forward fill usando semilla de Supabase
-    todos_filled = forward_fill(todos, ultimos)
+    # Paso 1: datos reales → merge (siempre actualiza con el precio real)
+    print(f"\n💾 Insertando {len(todos)} registros reales (merge)...")
+    _do_insert(todos, "merge-duplicates")
 
-    print(f"\n💾 Insertando {len(todos_filled)} registros (ignorando duplicados)...")
-    insert_supabase(todos_filled)
+    # Paso 2: forward fill → ignore (solo llena días sin dato)
+    gaps = forward_fill_gaps(todos, ultimos, desde)
+    if gaps:
+        print(f"💾 Insertando {len(gaps)} forward fills (ignore)...")
+        _do_insert(gaps, "ignore-duplicates")
 
     print(f"\n✅ Listo")
-    print(f"   Con datos: {exitosos}")
     if sin_datos:
-        print(f"   Sin datos ROFEX (forward-filled): {sin_datos}")
+        print(f"   Sin datos ROFEX (forward-filled si hay semilla): {sin_datos}")
     if con_error:
         print(f"   Con error: {con_error}")
 
