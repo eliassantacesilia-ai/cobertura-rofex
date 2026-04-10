@@ -982,53 +982,53 @@
         <div class="cob-param">
           <label>Escenario Precio Bio</label>
           <div class="cob-radio-group">
-            <label><input type="radio" name="cob-escenario" value="1" onchange="renderCobertura()"> Base</label>
-            <label><input type="radio" name="cob-escenario" value="2" checked onchange="renderCobertura()"> Optimista</label>
-            <label><input type="radio" name="cob-escenario" value="3" onchange="renderCobertura()"> Ácido</label>
+            <label><input type="radio" name="cob-escenario" value="1" onchange="saveCoberturaState();renderCobertura()"> Base</label>
+            <label><input type="radio" name="cob-escenario" value="2" checked onchange="saveCoberturaState();renderCobertura()"> Optimista</label>
+            <label><input type="radio" name="cob-escenario" value="3" onchange="saveCoberturaState();renderCobertura()"> Ácido</label>
           </div>
         </div>
         <div class="cob-param">
           <label>Compra Aceite (tipo precio)</label>
           <div class="cob-radio-group">
-            <label><input type="radio" name="cob-aceite" value="1" onchange="renderCobertura()"> MOA</label>
-            <label><input type="radio" name="cob-aceite" value="2" checked onchange="renderCobertura()"> Precio Cierre</label>
+            <label><input type="radio" name="cob-aceite" value="1" onchange="saveCoberturaState();renderCobertura()"> MOA</label>
+            <label><input type="radio" name="cob-aceite" value="2" checked onchange="saveCoberturaState();renderCobertura()"> Precio Cierre</label>
           </div>
         </div>
         <div class="cob-param">
           <label>Comisión ROFEX [USD/cto]</label>
-          <input type="number" id="cob-comrofex" value="0.2" step="0.01" oninput="renderCobertura()">
+          <input type="number" id="cob-comrofex" value="0.2" step="0.01" oninput="saveCoberturaState();renderCobertura()">
         </div>
         <div class="cob-param">
           <label>Comisión ALIC [%]</label>
-          <input type="number" id="cob-comalic" value="0.003" step="0.0001" oninput="renderCobertura()">
+          <input type="number" id="cob-comalic" value="0.3" step="0.1" min="0" oninput="saveCoberturaState();renderCobertura()">
         </div>
         <div class="cob-param">
           <label>Interés Financiación [%]</label>
-          <input type="number" id="cob-interes" value="0.18" step="0.01" oninput="renderCobertura()">
+          <input type="number" id="cob-interes" value="18" step="0.5" min="0" max="100" oninput="saveCoberturaState();renderCobertura()">
         </div>
         <div class="cob-param">
           <label>Aforo sobre Garantía [%]</label>
-          <input type="number" id="cob-aforo" value="0.10" step="0.01" oninput="renderCobertura()">
+          <input type="number" id="cob-aforo" value="10" step="1" min="0" max="100" oninput="saveCoberturaState();renderCobertura()">
         </div>
         <div class="cob-param">
           <label>Factor Caso Optimista</label>
-          <input type="number" id="cob-factoropt" value="0.36" step="0.01" oninput="renderCobertura()">
+          <input type="number" id="cob-factoropt" value="36" step="1" oninput="saveCoberturaState();renderCobertura()">
         </div>
         <div class="cob-param">
           <label>Precio Bio Base [$/ton]</label>
-          <input type="number" id="cob-precio-bio-base" value="1842796" step="1000" oninput="renderCobertura()">
+          <input type="number" id="cob-precio-bio-base" value="1842796" step="1000" oninput="saveCoberturaState();renderCobertura()">
         </div>
         <div class="cob-param">
           <label>Costo Fijo [USD]</label>
-          <input type="number" id="cob-costofijo" value="-480000" step="10000" oninput="renderCobertura()">
+          <input type="number" id="cob-costofijo" value="-480000" step="10000" oninput="saveCoberturaState();renderCobertura()">
         </div>
         <div class="cob-param">
           <label>Amortizaciones [USD]</label>
-          <input type="number" id="cob-amort" value="-32000" step="1000" oninput="renderCobertura()">
+          <input type="number" id="cob-amort" value="-32000" step="1000" oninput="saveCoberturaState();renderCobertura()">
         </div>
         <div class="cob-param">
           <label>Resultados Financieros [USD]</label>
-          <input type="number" id="cob-resfinanc" value="-200000" step="10000" oninput="renderCobertura()">
+          <input type="number" id="cob-resfinanc" value="-200000" step="10000" oninput="saveCoberturaState();renderCobertura()">
         </div>
       </div>
     </div>
@@ -1053,83 +1053,83 @@
           <tr>
             <td class="label-col">TC ROFEX</td>
             <td class="unit-col">$/usd</td>
-            <td><input type="number" id="cob-tc-0" value="1384" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-tc-1" value="1402" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-tc-2" value="1440" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-tc-3" value="1464" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-tc-4" value="1500" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-tc-0" value="1384" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-tc-1" value="1402" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-tc-2" value="1440" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-tc-3" value="1464" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-tc-4" value="1500" oninput="saveCoberturaState();renderCobertura()"></td>
           </tr>
           <tr>
             <td class="label-col">Costo Cobertura ROFEX</td>
             <td class="unit-col">$/cto</td>
-            <td><input type="number" id="cob-costo-0" value="150000" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-costo-1" value="155000" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-costo-2" value="160000" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-costo-3" value="165000" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-costo-4" value="170000" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-costo-0" value="150000" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-costo-1" value="155000" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-costo-2" value="160000" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-costo-3" value="165000" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-costo-4" value="170000" oninput="saveCoberturaState();renderCobertura()"></td>
           </tr>
           <tr>
             <td class="label-col">Compra Aceite Término</td>
             <td class="unit-col">ton</td>
-            <td><input type="number" id="cob-vol-0" value="0" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-vol-1" value="500" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-vol-2" value="1000" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-vol-3" value="0" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-vol-4" value="0" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-vol-0" value="0" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-vol-1" value="500" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-vol-2" value="1000" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-vol-3" value="0" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-vol-4" value="0" oninput="saveCoberturaState();renderCobertura()"></td>
           </tr>
           <tr>
             <td class="label-col">Venta Bio</td>
             <td class="unit-col">ton</td>
-            <td><input type="number" id="cob-venta-0" value="3500" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-venta-1" value="3500" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-venta-2" value="3500" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-venta-3" value="3500" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-venta-4" value="3500" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-venta-0" value="3500" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-venta-1" value="3500" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-venta-2" value="3500" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-venta-3" value="3500" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-venta-4" value="3500" oninput="saveCoberturaState();renderCobertura()"></td>
           </tr>
           <tr>
             <td class="label-col">Aceite MOA</td>
             <td class="unit-col">usd/ton</td>
             <td>—</td>
-            <td><input type="number" id="cob-moa-1" value="959" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-moa-2" value="925" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-moa-3" value="915" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-moa-4" value="915" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-moa-1" value="959" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-moa-2" value="925" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-moa-3" value="915" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-moa-4" value="915" oninput="saveCoberturaState();renderCobertura()"></td>
           </tr>
           <tr>
             <td class="label-col">Aceite Precio Cierre</td>
             <td class="unit-col">usd/ton</td>
-            <td><input type="number" id="cob-cierre-0" value="920" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-cierre-1" value="925" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-cierre-2" value="917.5" step="0.5" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-cierre-3" value="915" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-cierre-4" value="915" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-cierre-0" value="920" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-cierre-1" value="925" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-cierre-2" value="917.5" step="0.5" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-cierre-3" value="915" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-cierre-4" value="915" oninput="saveCoberturaState();renderCobertura()"></td>
           </tr>
           <tr>
             <td class="label-col">Aceite FOB</td>
             <td class="unit-col">usd/ton</td>
-            <td><input type="number" id="cob-fob-0" value="1193" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-fob-1" value="1170" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-fob-2" value="1128" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-fob-3" value="1118" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-fob-4" value="1099" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-fob-0" value="1193" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-fob-1" value="1170" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-fob-2" value="1128" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-fob-3" value="1118" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-fob-4" value="1099" oninput="saveCoberturaState();renderCobertura()"></td>
           </tr>
           <tr>
             <td class="label-col">Ajuste Precio Bio — Base</td>
             <td class="unit-col">%</td>
             <td>—</td>
-            <td><input type="number" id="cob-ajbase-1" value="0" step="0.001" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-ajbase-2" value="0" step="0.001" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-ajbase-3" value="0" step="0.001" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-ajbase-4" value="0" step="0.001" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-ajbase-1" value="0" step="0.1" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-ajbase-2" value="0" step="0.1" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-ajbase-3" value="0" step="0.1" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-ajbase-4" value="0" step="0.1" oninput="saveCoberturaState();renderCobertura()"></td>
           </tr>
           <tr>
             <td class="label-col">Ajuste Precio Bio — Ácido</td>
             <td class="unit-col">%</td>
             <td>—</td>
-            <td><input type="number" id="cob-ajacido-1" value="0" step="0.001" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-ajacido-2" value="-0.01" step="0.001" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-ajacido-3" value="-0.01" step="0.001" oninput="renderCobertura()"></td>
-            <td><input type="number" id="cob-ajacido-4" value="0.01" step="0.001" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-ajacido-1" value="0"  step="0.1" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-ajacido-2" value="-1" step="0.1" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-ajacido-3" value="-1" step="0.1" oninput="saveCoberturaState();renderCobertura()"></td>
+            <td><input type="number" id="cob-ajacido-4" value="1"  step="0.1" oninput="saveCoberturaState();renderCobertura()"></td>
           </tr>
         </tbody>
       </table>
@@ -1165,15 +1165,15 @@
       <div class="cob-prob-inputs">
         <div class="cob-param">
           <label>Prob. Base [0–1]</label>
-          <input type="number" id="cob-prob-base" value="0.5" step="0.05" min="0" max="1" oninput="renderCobertura()">
+          <input type="number" id="cob-prob-base" value="50" step="5" min="0" max="100" oninput="saveCoberturaState();renderCobertura()">
         </div>
         <div class="cob-param">
           <label>Prob. Optimista [0–1]</label>
-          <input type="number" id="cob-prob-opt" value="0.35" step="0.05" min="0" max="1" oninput="renderCobertura()">
+          <input type="number" id="cob-prob-opt" value="35" step="5" min="0" max="100" oninput="saveCoberturaState();renderCobertura()">
         </div>
         <div class="cob-param">
           <label>Prob. Ácido [0–1]</label>
-          <input type="number" id="cob-prob-acido" value="0.15" step="0.05" min="0" max="1" oninput="renderCobertura()" readonly style="background:#f1f5f9;color:#64748b;">
+          <input type="number" id="cob-prob-acido" value="15" step="5" min="0" max="100" readonly style="background:#f1f5f9;color:#64748b;">
         </div>
       </div>
       <div id="cob-scenarios-out"></div>
@@ -3733,7 +3733,59 @@ function getLatestPrecio(contrato) {
   return matches.sort((a, b) => b.fecha.localeCompare(a.fecha))[0].precio;
 }
 
+// ── Persistencia de estado en localStorage ──
+const COB_PERSIST_IDS = [
+  'cob-comrofex','cob-comalic','cob-interes','cob-aforo','cob-factoropt',
+  'cob-precio-bio-base','cob-costofijo','cob-amort','cob-resfinanc',
+  'cob-prob-base','cob-prob-opt',
+  ...[0,1,2,3,4].flatMap(i => [
+    `cob-costo-${i}`,`cob-vol-${i}`,`cob-venta-${i}`,
+    `cob-fob-${i}`,`cob-cierre-${i}`
+  ]),
+  ...[1,2,3,4].flatMap(i => [
+    `cob-moa-${i}`,`cob-ajbase-${i}`,`cob-ajacido-${i}`
+  ]),
+];
+
+function saveCoberturaState() {
+  try {
+    const state = {};
+    COB_PERSIST_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) state[id] = el.value;
+    });
+    const esc    = document.querySelector('input[name="cob-escenario"]:checked');
+    const aceite = document.querySelector('input[name="cob-aceite"]:checked');
+    if (esc)    state['cob-escenario'] = esc.value;
+    if (aceite) state['cob-aceite']    = aceite.value;
+    localStorage.setItem('cob_state_v2', JSON.stringify(state));
+  } catch(e) { /* localStorage no disponible */ }
+}
+
+function loadCoberturaState() {
+  try {
+    const raw = localStorage.getItem('cob_state_v2');
+    if (!raw) return;
+    const state = JSON.parse(raw);
+    COB_PERSIST_IDS.forEach(id => {
+      if (state[id] !== undefined) {
+        const el = document.getElementById(id);
+        if (el) el.value = state[id];
+      }
+    });
+    if (state['cob-escenario']) {
+      const r = document.querySelector(`input[name="cob-escenario"][value="${state['cob-escenario']}"]`);
+      if (r) r.checked = true;
+    }
+    if (state['cob-aceite']) {
+      const r = document.querySelector(`input[name="cob-aceite"][value="${state['cob-aceite']}"]`);
+      if (r) r.checked = true;
+    }
+  } catch(e) { /* localStorage no disponible */ }
+}
+
 function initCobertura() {
+  loadCoberturaState();   // restaurar valores guardados primero
   const meses = getCobMeses();
   for (let i = 0; i < 5; i++) {
     const m = meses[i];
@@ -3848,10 +3900,10 @@ function renderCobertura() {
 
   const params = {
     comRofex:     parseFloat(document.getElementById('cob-comrofex').value)        || 0.2,
-    comAlic:      parseFloat(document.getElementById('cob-comalic').value)         || 0.003,
-    interes:      parseFloat(document.getElementById('cob-interes').value)         || 0.18,
-    aforo:        parseFloat(document.getElementById('cob-aforo').value)           || 0.10,
-    factorOpt:    parseFloat(document.getElementById('cob-factoropt').value)       || 0.36,
+    comAlic:      (parseFloat(document.getElementById('cob-comalic').value)  || 0.3)  / 100,
+    interes:      (parseFloat(document.getElementById('cob-interes').value)  || 18)   / 100,
+    aforo:        (parseFloat(document.getElementById('cob-aforo').value)    || 10)   / 100,
+    factorOpt:    (parseFloat(document.getElementById('cob-factoropt').value)|| 36)   / 100,
     precioBioBase:parseFloat(document.getElementById('cob-precio-bio-base').value) || 1842796,
     costoFijo:    parseFloat(document.getElementById('cob-costofijo').value)       || -480000,
     amort:        parseFloat(document.getElementById('cob-amort').value)           || -32000,
@@ -3864,8 +3916,8 @@ function renderCobertura() {
     aceiteMOA:  [0, ...[1,2,3,4].map(i => parseFloat(document.getElementById(`cob-moa-${i}`).value)    || 0)],
     aceiteCierre:[0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-cierre-${i}`).value) || 0),
     aceiteFOB:   [0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-fob-${i}`).value)   || 1),
-    ajBase:  [0, ...[1,2,3,4].map(i => parseFloat(document.getElementById(`cob-ajbase-${i}`).value)  || 0)],
-    ajAcido: [0, ...[1,2,3,4].map(i => parseFloat(document.getElementById(`cob-ajacido-${i}`).value) || 0)],
+    ajBase:  [0, ...[1,2,3,4].map(i => (parseFloat(document.getElementById(`cob-ajbase-${i}`).value)  || 0) / 100)],
+    ajAcido: [0, ...[1,2,3,4].map(i => (parseFloat(document.getElementById(`cob-ajacido-${i}`).value) || 0) / 100)],
   };
 
   const r = calcCoberturaForEscenario(escenario, params);
@@ -3927,10 +3979,10 @@ function renderCobertura() {
   ].join('');
 
   // ── Comparación de Escenarios ──
-  const probBase  = parseFloat(document.getElementById('cob-prob-base').value)  || 0.5;
-  const probOpt   = parseFloat(document.getElementById('cob-prob-opt').value)   || 0.35;
+  const probBase  = (parseFloat(document.getElementById('cob-prob-base').value) || 50) / 100;
+  const probOpt   = (parseFloat(document.getElementById('cob-prob-opt').value)  || 35) / 100;
   const probAcido = Math.max(0, 1 - probBase - probOpt);
-  document.getElementById('cob-prob-acido').value = probAcido.toFixed(2);
+  document.getElementById('cob-prob-acido').value = Math.round(probAcido * 100);
 
   const rBase  = calcCoberturaForEscenario(1, params);
   const rOpt   = calcCoberturaForEscenario(2, params);
@@ -3970,6 +4022,7 @@ function renderCobertura() {
       </tbody>
     </table>
     </div>`;
+  saveCoberturaState();
 }
 
 // ─────────────────────────────────────────
