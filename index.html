@@ -562,6 +562,111 @@
     font-size: 0.7rem;
     opacity: 0.8;
   }
+
+  /* ── Análisis Cobertura tab ── */
+  .cob-section { margin-bottom: 20px; }
+  .cob-section h4 {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .cob-params-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .cob-param {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .cob-param label {
+    font-size: 0.73rem;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .cob-param input[type=number] {
+    padding: 5px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    width: 100%;
+    box-sizing: border-box;
+    color: #0040ff;
+    background: #f8faff;
+  }
+  .cob-param input[type=number]:focus { outline: none; border-color: #2563eb; }
+  .cob-radio-group { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .cob-radio-group label { display: flex; align-items: center; gap: 5px; font-size: 0.82rem; color: #334155; cursor: pointer; font-weight: 500; }
+  .cob-monthly-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; overflow-x: auto; display: block; white-space: nowrap; }
+  .cob-monthly-table th {
+    background: #1e3a5f;
+    color: #fff;
+    padding: 7px 10px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.75rem;
+    position: sticky;
+    top: 0;
+  }
+  .cob-monthly-table th.label-col { text-align: left; min-width: 200px; }
+  .cob-monthly-table td {
+    padding: 5px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .cob-monthly-table td.label-col { text-align: left; color: #334155; background: #f8fafc; font-size: 0.75rem; }
+  .cob-monthly-table td.unit-col { text-align: center; color: #94a3b8; font-size: 0.72rem; white-space: nowrap; }
+  .cob-monthly-table tr.section-header td { background: #f1f5f9; font-weight: 700; font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 10px; }
+  .cob-monthly-table tr.total-row td { font-weight: 700; background: #eff6ff; color: #1d4ed8; }
+  .cob-monthly-table tr.ebt-row td { font-weight: 700; background: #fefce8; font-size: 0.83rem; }
+  .cob-monthly-table tr.base-month td { color: #94a3b8; font-style: italic; }
+  .cob-monthly-table input[type=number] {
+    width: 90px;
+    padding: 3px 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    text-align: right;
+    color: #0040ff;
+    background: #f8faff;
+  }
+  .cob-monthly-table input[type=number]:focus { outline: none; border-color: #2563eb; }
+  .cob-negative { color: #dc2626 !important; }
+  .cob-positive { color: #16a34a !important; }
+  .cob-scenarios-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 0.8rem;
+  }
+  .cob-scen-header {
+    background: #1e3a5f; color: #fff;
+    padding: 8px 12px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .cob-scen-cell {
+    padding: 8px 12px;
+    text-align: right;
+    border-bottom: 1px solid #f1f5f9;
+    border-right: 1px solid #f1f5f9;
+  }
+  .cob-scen-cell.label { text-align: left; font-weight: 600; color: #475569; background: #f8fafc; }
+  .cob-scen-cell.esperado { background: #fefce8; font-weight: 700; }
+  .cob-scen-cell.esperado.label { background: #fef9c3; }
+  .cob-prob-inputs { display: flex; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+  .cob-prob-inputs .cob-param { min-width: 120px; }
 </style>
 </head>
 <body>
@@ -602,6 +707,7 @@
   <button class="tab-btn" onclick="showTab('seguimiento')">📈 Seguimiento</button>
   <button class="tab-btn" onclick="showTab('grafico')">📉 Gráfico</button>
   <button class="tab-btn" onclick="showTab('historial')">📂 Historial</button>
+  <button class="tab-btn" onclick="showTab('cobertura')">📐 Análisis Cobertura</button>
 </div>
 
 <!-- ═══════════════════════════════════════════
@@ -859,6 +965,218 @@
     </div>
     <div class="chart-container" id="grafico-canvas-wrap" style="height:420px;">
       <canvas id="myChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 6 — ANÁLISIS COBERTURA
+═══════════════════════════════════════════ -->
+<div id="tab-cobertura" class="tab-content">
+
+  <div class="card">
+    <!-- ── Parámetros globales ── -->
+    <div class="cob-section">
+      <h4>Parámetros Generales</h4>
+      <div class="cob-params-grid">
+        <div class="cob-param">
+          <label>Escenario Precio Bio</label>
+          <div class="cob-radio-group">
+            <label><input type="radio" name="cob-escenario" value="1" onchange="renderCobertura()"> Base</label>
+            <label><input type="radio" name="cob-escenario" value="2" checked onchange="renderCobertura()"> Optimista</label>
+            <label><input type="radio" name="cob-escenario" value="3" onchange="renderCobertura()"> Ácido</label>
+          </div>
+        </div>
+        <div class="cob-param">
+          <label>Compra Aceite (tipo precio)</label>
+          <div class="cob-radio-group">
+            <label><input type="radio" name="cob-aceite" value="1" onchange="renderCobertura()"> MOA</label>
+            <label><input type="radio" name="cob-aceite" value="2" checked onchange="renderCobertura()"> Precio Cierre</label>
+          </div>
+        </div>
+        <div class="cob-param">
+          <label>Comisión ROFEX [USD/cto]</label>
+          <input type="number" id="cob-comrofex" value="0.2" step="0.01" oninput="renderCobertura()">
+        </div>
+        <div class="cob-param">
+          <label>Comisión ALIC [%]</label>
+          <input type="number" id="cob-comalic" value="0.003" step="0.0001" oninput="renderCobertura()">
+        </div>
+        <div class="cob-param">
+          <label>Interés Financiación [%]</label>
+          <input type="number" id="cob-interes" value="0.18" step="0.01" oninput="renderCobertura()">
+        </div>
+        <div class="cob-param">
+          <label>Aforo sobre Garantía [%]</label>
+          <input type="number" id="cob-aforo" value="0.10" step="0.01" oninput="renderCobertura()">
+        </div>
+        <div class="cob-param">
+          <label>Factor Caso Optimista</label>
+          <input type="number" id="cob-factoropt" value="0.36" step="0.01" oninput="renderCobertura()">
+        </div>
+        <div class="cob-param">
+          <label>Precio Bio Base [$/ton]</label>
+          <input type="number" id="cob-precio-bio-base" value="1842796" step="1000" oninput="renderCobertura()">
+        </div>
+        <div class="cob-param">
+          <label>Costo Fijo [USD]</label>
+          <input type="number" id="cob-costofijo" value="-480000" step="10000" oninput="renderCobertura()">
+        </div>
+        <div class="cob-param">
+          <label>Amortizaciones [USD]</label>
+          <input type="number" id="cob-amort" value="-32000" step="1000" oninput="renderCobertura()">
+        </div>
+        <div class="cob-param">
+          <label>Resultados Financieros [USD]</label>
+          <input type="number" id="cob-resfinanc" value="-200000" step="10000" oninput="renderCobertura()">
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Datos por mes (inputs editables) ── -->
+    <div class="cob-section">
+      <h4>Datos por Mes</h4>
+      <div style="overflow-x:auto;">
+      <table class="cob-monthly-table" id="cob-inputs-table">
+        <thead>
+          <tr>
+            <th class="label-col">Variable</th>
+            <th class="label-col" style="min-width:60px;">Unidad</th>
+            <th>Mar-26<br><small style="font-weight:400;opacity:.7;">Base</small></th>
+            <th>Abr-26</th>
+            <th>May-26</th>
+            <th>Jun-26</th>
+            <th>Jun-26(2)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="label-col">TC ROFEX</td>
+            <td class="unit-col">$/usd</td>
+            <td><input type="number" id="cob-tc-0" value="1384" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-tc-1" value="1402" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-tc-2" value="1440" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-tc-3" value="1464" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-tc-4" value="1500" oninput="renderCobertura()"></td>
+          </tr>
+          <tr>
+            <td class="label-col">Costo Cobertura ROFEX</td>
+            <td class="unit-col">$/cto</td>
+            <td><input type="number" id="cob-costo-0" value="150000" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-costo-1" value="155000" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-costo-2" value="160000" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-costo-3" value="165000" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-costo-4" value="170000" oninput="renderCobertura()"></td>
+          </tr>
+          <tr>
+            <td class="label-col">Compra Aceite Término</td>
+            <td class="unit-col">ton</td>
+            <td>—</td>
+            <td><input type="number" id="cob-vol-1" value="500" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-vol-2" value="1000" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-vol-3" value="0" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-vol-4" value="0" oninput="renderCobertura()"></td>
+          </tr>
+          <tr>
+            <td class="label-col">Venta Bio</td>
+            <td class="unit-col">ton</td>
+            <td><input type="number" id="cob-venta-0" value="3500" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-venta-1" value="3500" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-venta-2" value="3500" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-venta-3" value="3500" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-venta-4" value="3500" oninput="renderCobertura()"></td>
+          </tr>
+          <tr>
+            <td class="label-col">Aceite MOA</td>
+            <td class="unit-col">usd/ton</td>
+            <td>—</td>
+            <td><input type="number" id="cob-moa-1" value="959" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-moa-2" value="925" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-moa-3" value="915" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-moa-4" value="915" oninput="renderCobertura()"></td>
+          </tr>
+          <tr>
+            <td class="label-col">Aceite Precio Cierre</td>
+            <td class="unit-col">usd/ton</td>
+            <td><input type="number" id="cob-cierre-0" value="920" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-cierre-1" value="925" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-cierre-2" value="917.5" step="0.5" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-cierre-3" value="915" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-cierre-4" value="915" oninput="renderCobertura()"></td>
+          </tr>
+          <tr>
+            <td class="label-col">Aceite FOB</td>
+            <td class="unit-col">usd/ton</td>
+            <td><input type="number" id="cob-fob-0" value="1193" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-fob-1" value="1170" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-fob-2" value="1128" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-fob-3" value="1118" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-fob-4" value="1099" oninput="renderCobertura()"></td>
+          </tr>
+          <tr>
+            <td class="label-col">Ajuste Precio Bio — Base</td>
+            <td class="unit-col">%</td>
+            <td>—</td>
+            <td><input type="number" id="cob-ajbase-1" value="0" step="0.001" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-ajbase-2" value="0" step="0.001" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-ajbase-3" value="0" step="0.001" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-ajbase-4" value="0" step="0.001" oninput="renderCobertura()"></td>
+          </tr>
+          <tr>
+            <td class="label-col">Ajuste Precio Bio — Ácido</td>
+            <td class="unit-col">%</td>
+            <td>—</td>
+            <td><input type="number" id="cob-ajacido-1" value="0" step="0.001" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-ajacido-2" value="-0.01" step="0.001" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-ajacido-3" value="-0.01" step="0.001" oninput="renderCobertura()"></td>
+            <td><input type="number" id="cob-ajacido-4" value="0.01" step="0.001" oninput="renderCobertura()"></td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- ── Tabla de resultados calculados ── -->
+    <div class="cob-section">
+      <h4>Análisis de Resultados</h4>
+      <div style="overflow-x:auto;">
+      <table class="cob-monthly-table" id="cob-results-table">
+        <thead>
+          <tr>
+            <th class="label-col">Concepto</th>
+            <th class="label-col" style="min-width:60px;">Unidad</th>
+            <th>Mar-26<br><small style="font-weight:400;opacity:.7;">Base</small></th>
+            <th>Abr-26</th>
+            <th>May-26</th>
+            <th>Jun-26</th>
+            <th>Jun-26(2)</th>
+          </tr>
+        </thead>
+        <tbody id="cob-results-body">
+          <tr><td colspan="7" style="text-align:center;padding:20px;color:#94a3b8;">Calculando…</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- ── Comparación de escenarios ── -->
+    <div class="cob-section">
+      <h4>Comparación de Escenarios — EBT</h4>
+      <div class="cob-prob-inputs">
+        <div class="cob-param">
+          <label>Prob. Base [0–1]</label>
+          <input type="number" id="cob-prob-base" value="0.5" step="0.05" min="0" max="1" oninput="renderCobertura()">
+        </div>
+        <div class="cob-param">
+          <label>Prob. Optimista [0–1]</label>
+          <input type="number" id="cob-prob-opt" value="0.35" step="0.05" min="0" max="1" oninput="renderCobertura()">
+        </div>
+        <div class="cob-param">
+          <label>Prob. Ácido [0–1]</label>
+          <input type="number" id="cob-prob-acido" value="0.15" step="0.05" min="0" max="1" oninput="renderCobertura()" readonly style="background:#f1f5f9;color:#64748b;">
+        </div>
+      </div>
+      <div id="cob-scenarios-out"></div>
     </div>
   </div>
 </div>
@@ -2007,6 +2325,7 @@ function showTab(name) {
   if (name === 'grafico')     { buildGraficoChecks(); renderGrafico(); }
   if (name === 'cierres')     { populateContratoSelects(); renderCierres(); }
   if (name === 'historial')   renderHistorial();
+  if (name === 'cobertura')   renderCobertura();
 }
 
 // ─────────────────────────────────────────
@@ -3391,6 +3710,223 @@ function cerrarGraficoModal(event) {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') cerrarGraficoModal();
 });
+
+// ─────────────────────────────────────────
+// ANÁLISIS COBERTURA
+// ─────────────────────────────────────────
+function calcCoberturaForEscenario(escenario, params) {
+  const { comRofex, comAlic, interes, aforo, factorOpt,
+          precioBioBase, costoFijo, amort, resFinanc,
+          aceiteType, TC, costoCob, volCompra, ventaBio,
+          aceiteMOA, aceiteCierre, aceiteFOB, ajBase, ajAcido } = params;
+
+  const periodo = [1, 2, 3, 4, 5];
+  const TC0 = TC[0];
+
+  // TC growth vs base month
+  const tcGrowth = TC.map(t => t / TC0 - 1);
+
+  // Aceite Explora per col (D40 base = cierre[0])
+  const aceiteExplora = TC.map((_, i) => {
+    if (i === 0) return aceiteCierre[0];
+    return aceiteType === 1 ? aceiteMOA[i] : aceiteCierre[i];
+  });
+
+  // Contratos ROFEX (D=0, E onwards)
+  const contratos = TC.map((_, i) => {
+    if (i === 0) return 0;
+    return aceiteExplora[i] * volCompra[i] / 1000;
+  });
+
+  // Derechos ROFEX = -contratos * comRofex * TC
+  const derechosRofex = TC.map((t, i) => i === 0 ? 0 : -contratos[i] * comRofex * t);
+
+  // Comisión ALIC = -contratos * comAlic * TC * 1000
+  const comisionAlic = TC.map((t, i) => i === 0 ? 0 : -contratos[i] * comAlic * t * 1000);
+
+  // Costo Cobertura ROFEX pesos = -costoCob * contratos * (1+aforo) * interes/12 * periodo
+  const costoRofexPesos = TC.map((_, i) => i === 0 ? 0 : -costoCob[i] * contratos[i] * (1 + aforo) * interes / 12 * periodo[i]);
+
+  // Total Costo Cobertura [$]
+  const totalCosto = TC.map((_, i) => derechosRofex[i] + comisionAlic[i] + costoRofexPesos[i]);
+
+  // Fondos inmovilizados
+  const fondosInmov = TC.map((_, i) => i === 0 ? 0 : costoCob[i] * contratos[i] * (1 + aforo));
+
+  // Precio Bio según escenario
+  const precioBio = TC.map((_, i) => {
+    if (i === 0) return precioBioBase;
+    if (escenario === 2) return precioBioBase * (1 + tcGrowth[i] * factorOpt);
+    if (escenario === 3) return precioBioBase * (1 + ajAcido[i]);
+    return precioBioBase * (1 + ajBase[i]);
+  });
+
+  const precioBioUSD = precioBio.map((p, i) => p / TC[i]);
+
+  // Aceite FOB prima
+  const prima = TC.map((_, i) => aceiteExplora[i] / (aceiteFOB[i] * 0.775) - 1);
+
+  // Costo ROFEX usd/ton sobre venta
+  const costoRofexUSDVenta = TC.map((t, i) => {
+    if (i === 0 || t === 0 || ventaBio[i] === 0) return 0;
+    return totalCosto[i] / t / ventaBio[i];
+  });
+
+  // Costo ROFEX usd/ton sobre compra
+  const costoRofexUSDCompra = TC.map((t, i) => {
+    if (i === 0 || t === 0 || volCompra[i] === 0) return 0;
+    return totalCosto[i] / t / volCompra[i];
+  });
+
+  // MFAS Explora = precioBioUSD - aceiteExplora + costoRofexUSDVenta
+  const mfas = TC.map((_, i) => precioBioUSD[i] - aceiteExplora[i] + costoRofexUSDVenta[i]);
+
+  // Margen Bruto = mfas + 28 - 150 + costoRofexUSDVenta (double-counted per Excel design)
+  const margenBruto = TC.map((_, i) => mfas[i] + 28 - 150 + costoRofexUSDVenta[i]);
+
+  const tributos = -35;
+  const aporteAFijos = margenBruto.map(m => m + tributos);
+  const aporteFijosBio = aporteAFijos.map((a, i) => a * ventaBio[i]);
+  const ebt = aporteFijosBio.map(a => a + costoFijo + amort + resFinanc);
+  const ebtPerTon = ebt.map((e, i) => ventaBio[i] > 0 ? e / ventaBio[i] : 0);
+
+  return {
+    tcGrowth, aceiteExplora, contratos, derechosRofex, comisionAlic,
+    costoRofexPesos, totalCosto, fondosInmov, precioBio, precioBioUSD,
+    prima, costoRofexUSDVenta, costoRofexUSDCompra, mfas, margenBruto,
+    aporteAFijos, aporteFijosBio, ebt, ebtPerTon
+  };
+}
+
+function renderCobertura() {
+  const escenario = parseInt(document.querySelector('input[name="cob-escenario"]:checked').value);
+  const aceiteType = parseInt(document.querySelector('input[name="cob-aceite"]:checked').value);
+
+  const params = {
+    comRofex:     parseFloat(document.getElementById('cob-comrofex').value)        || 0.2,
+    comAlic:      parseFloat(document.getElementById('cob-comalic').value)         || 0.003,
+    interes:      parseFloat(document.getElementById('cob-interes').value)         || 0.18,
+    aforo:        parseFloat(document.getElementById('cob-aforo').value)           || 0.10,
+    factorOpt:    parseFloat(document.getElementById('cob-factoropt').value)       || 0.36,
+    precioBioBase:parseFloat(document.getElementById('cob-precio-bio-base').value) || 1842796,
+    costoFijo:    parseFloat(document.getElementById('cob-costofijo').value)       || -480000,
+    amort:        parseFloat(document.getElementById('cob-amort').value)           || -32000,
+    resFinanc:    parseFloat(document.getElementById('cob-resfinanc').value)       || -200000,
+    aceiteType,
+    TC:         [0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-tc-${i}`).value)     || 0),
+    costoCob:   [0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-costo-${i}`).value)  || 0),
+    volCompra:  [0, ...[1,2,3,4].map(i => parseFloat(document.getElementById(`cob-vol-${i}`).value) || 0)],
+    ventaBio:   [0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-venta-${i}`).value)  || 3500),
+    aceiteMOA:  [0, ...[1,2,3,4].map(i => parseFloat(document.getElementById(`cob-moa-${i}`).value)    || 0)],
+    aceiteCierre:[0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-cierre-${i}`).value) || 0),
+    aceiteFOB:   [0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-fob-${i}`).value)   || 1),
+    ajBase:  [0, ...[1,2,3,4].map(i => parseFloat(document.getElementById(`cob-ajbase-${i}`).value)  || 0)],
+    ajAcido: [0, ...[1,2,3,4].map(i => parseFloat(document.getElementById(`cob-ajacido-${i}`).value) || 0)],
+  };
+
+  const r = calcCoberturaForEscenario(escenario, params);
+
+  // ── Format helpers ──
+  const n2 = v => (v === 0 ? '—' : (isNaN(v) ? '—' : v.toLocaleString('es-AR', {minimumFractionDigits:2,maximumFractionDigits:2})));
+  const n0 = v => (v === 0 ? '—' : (isNaN(v) ? '—' : Math.round(v).toLocaleString('es-AR')));
+  const pct = v => (v * 100).toFixed(2) + '%';
+  const cls = v => v < 0 ? 'cob-negative' : (v > 0 ? 'cob-positive' : '');
+  const colorCell = (v, fmt) => `<td class="${cls(v)}">${fmt(v)}</td>`;
+
+  const cols = [0,1,2,3,4];
+  const row = (label, unit, vals, fmt, opts = {}) => {
+    const isBase = opts.baseMonth;
+    const isTotal = opts.total ? 'total-row' : '';
+    const isEbt = opts.ebt ? 'ebt-row' : '';
+    const trCls = isBase ? 'base-month' : (isTotal || isEbt);
+    const tds = vals.map((v, i) => {
+      const c = i === 0 && isBase ? 'base-month' : cls(v);
+      return `<td class="${c}">${fmt(v)}</td>`;
+    }).join('');
+    return `<tr class="${trCls}"><td class="label-col">${label}</td><td class="unit-col">${unit}</td>${tds}</tr>`;
+  };
+
+  const sepRow = title => `<tr class="section-header"><td colspan="7">${title}</td></tr>`;
+
+  const tbody = document.getElementById('cob-results-body');
+  tbody.innerHTML = [
+    sepRow('MERCADO'),
+    row('Ajuste TC ROFEX', '%',       r.tcGrowth.map(pct), v => v, {}),
+    row('Precio Bio', '$/ton',        r.precioBio,        n0, {}),
+    row('Precio Bio', 'usd/ton',      r.precioBioUSD,     n2, {}),
+    row('Aceite Explora', 'usd/ton',  r.aceiteExplora,    n2, {}),
+    row('Prima', '%',                 r.prima.map(v=>v), v => pct(v), {}),
+
+    sepRow('ROFEX — COSTOS DE COBERTURA'),
+    row('Contratos ROFEX', '#',       r.contratos,        n2, {}),
+    row('Derechos ROFEX', '$',        r.derechosRofex,    n0, {}),
+    row('Comisión ALIC', '$',         r.comisionAlic,     n0, {}),
+    row('Costo Cobertura ROFEX', '$', r.costoRofexPesos,  n0, {}),
+    `<tr class="total-row"><td class="label-col">Total Costo Cobertura</td><td class="unit-col">$</td>${r.totalCosto.map((v,i)=>`<td class="${cls(v)}">${n0(v)}</td>`).join('')}</tr>`,
+    row('Fondos Inmovilizados', '$',  r.fondosInmov,      n0, {}),
+    row('Costo ROFEX s/venta', 'usd/ton', r.costoRofexUSDVenta, n2, {}),
+    row('Costo ROFEX s/compra','usd/ton', r.costoRofexUSDCompra,n2, {}),
+
+    sepRow('ESTADO DE RESULTADOS'),
+    row('MFAS Explora', 'usd/ton',    r.mfas,             n2, {}),
+    row('Aporte Glicerina', 'usd/ton',cols.map(()=>28),   v => `<span style="color:#94a3b8">${n2(v)}</span>`, {}),
+    row('Costo Transformación','usd/ton',cols.map(()=>-150), n2, {}),
+    `<tr class="total-row"><td class="label-col">Margen Bruto</td><td class="unit-col">usd/ton</td>${r.margenBruto.map((v,i)=>`<td class="${cls(v)}">${n2(v)}</td>`).join('')}</tr>`,
+    row('Tributos', 'usd/ton',        cols.map(()=>-35),  n2, {}),
+    `<tr class="total-row"><td class="label-col">Aporte a Fijos</td><td class="unit-col">usd/ton</td>${r.aporteAFijos.map((v,i)=>`<td class="${cls(v)}">${n2(v)}</td>`).join('')}</tr>`,
+    `<tr class="total-row"><td class="label-col">Aporte Fijos Bio</td><td class="unit-col">usd</td>${r.aporteFijosBio.map((v,i)=>`<td class="${cls(v)}">${n0(v)}</td>`).join('')}</tr>`,
+    row('Costo Fijo', 'usd',          cols.map(()=>params.costoFijo), n0, {}),
+    row('Amortizaciones', 'usd',      cols.map(()=>params.amort), n0, {}),
+    row('Resultados Financieros','usd',cols.map(()=>params.resFinanc), n0, {}),
+    `<tr class="ebt-row"><td class="label-col"><strong>EBT</strong></td><td class="unit-col">usd</td>${r.ebt.map((v,i)=>`<td class="${cls(v)}"><strong>${n0(v)}</strong></td>`).join('')}</tr>`,
+    `<tr class="ebt-row"><td class="label-col"><strong>EBT</strong></td><td class="unit-col">usd/ton</td>${r.ebtPerTon.map((v,i)=>`<td class="${cls(v)}"><strong>${n2(v)}</strong></td>`).join('')}</tr>`,
+  ].join('');
+
+  // ── Comparación de Escenarios ──
+  const probBase  = parseFloat(document.getElementById('cob-prob-base').value)  || 0.5;
+  const probOpt   = parseFloat(document.getElementById('cob-prob-opt').value)   || 0.35;
+  const probAcido = Math.max(0, 1 - probBase - probOpt);
+  document.getElementById('cob-prob-acido').value = probAcido.toFixed(2);
+
+  const rBase  = calcCoberturaForEscenario(1, params);
+  const rOpt   = calcCoberturaForEscenario(2, params);
+  const rAcido = calcCoberturaForEscenario(3, params);
+
+  const meses = ['Mar-26', 'Abr-26', 'May-26', 'Jun-26', 'Jun-26(2)'];
+
+  const ebtEsp  = cols.map(i => probBase * rBase.ebt[i] + probOpt * rOpt.ebt[i] + probAcido * rAcido.ebt[i]);
+  const etpEsp  = cols.map(i => params.ventaBio[i] > 0 ? ebtEsp[i] / params.ventaBio[i] : 0);
+
+  const scenRow = (label, prob, rr, isEsp) => {
+    const cls2 = isEsp ? 'esperado' : '';
+    return `
+      <tr>
+        <td class="cob-scen-cell label ${cls2}">${label}<br><small style="color:#94a3b8;font-weight:400;">${(prob*100).toFixed(0)}%</small></td>
+        ${cols.map(i => `<td class="cob-scen-cell ${cls2} ${rr.ebt[i]<0?'cob-negative':rr.ebt[i]>0?'cob-positive':''}">${n0(rr.ebt[i])}<br><small style="opacity:.75;">${n2(rr.ebtPerTon[i])} usd/t</small></td>`).join('')}
+      </tr>`;
+  };
+
+  document.getElementById('cob-scenarios-out').innerHTML = `
+    <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+      <thead>
+        <tr>
+          <th class="cob-scen-header" style="text-align:left;min-width:150px;">Escenario</th>
+          ${meses.map(m=>`<th class="cob-scen-header">${m}</th>`).join('')}
+        </tr>
+      </thead>
+      <tbody>
+        ${scenRow('Base', probBase, rBase, false)}
+        ${scenRow('Optimista', probOpt, rOpt, false)}
+        ${scenRow('Ácido', probAcido, rAcido, false)}
+        <tr>
+          <td class="cob-scen-cell label esperado"><strong>EBT Esperado</strong></td>
+          ${cols.map(i=>`<td class="cob-scen-cell esperado ${ebtEsp[i]<0?'cob-negative':ebtEsp[i]>0?'cob-positive':''}"><strong>${n0(ebtEsp[i])}</strong><br><small style="opacity:.75;">${n2(etpEsp[i])} usd/t</small></td>`).join('')}
+        </tr>
+      </tbody>
+    </table>
+    </div>`;
+}
 
 // ─────────────────────────────────────────
 // INIT
