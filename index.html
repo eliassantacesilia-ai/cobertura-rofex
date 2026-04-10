@@ -1957,7 +1957,7 @@ async function sbFetch(path, options = {}) {
 async function loadFromSupabase() {
   const [cobData, cierData] = await Promise.all([
     sbFetch('coberturas?select=*&order=id'),
-    sbFetch('cierres?select=*&order=fecha,contrato')
+    sbFetch('cierres?select=*&order=fecha,contrato&limit=10000')
   ]);
   coberturas = (cobData || []).map(c => ({
     id: c.id, fecha: c.fecha, contrato: c.contrato, lado: c.lado,
