@@ -152,7 +152,7 @@ def insert_supabase(registros):
     total = 0
     for i in range(0, len(registros), lote):
         chunk = registros[i:i+lote]
-        url   = f"{SUPABASE_URL}/rest/v1/cierres"
+        url   = f"{SUPABASE_URL}/rest/v1/cierres?on_conflict=fecha,contrato"
         data  = json.dumps(chunk).encode("utf-8")
         req   = urllib.request.Request(url, data=data, method="POST")
         for k, v in SB_HEADERS.items():
