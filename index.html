@@ -1035,18 +1035,18 @@
 
     <!-- ── Datos por mes (inputs editables) ── -->
     <div class="cob-section">
-      <h4>Datos por Mes</h4>
+      <h4>Datos por Mes &nbsp;<button onclick="initCobertura()" style="font-size:0.72rem;padding:3px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;cursor:pointer;color:#2563eb;" title="Recargar TC desde datos históricos">🔄 Actualizar TC desde históricos</button></h4>
       <div style="overflow-x:auto;">
       <table class="cob-monthly-table" id="cob-inputs-table">
         <thead>
           <tr>
             <th class="label-col">Variable</th>
             <th class="label-col" style="min-width:60px;">Unidad</th>
-            <th>Mar-26<br><small style="font-weight:400;opacity:.7;">Base</small></th>
-            <th>Abr-26</th>
-            <th>May-26</th>
-            <th>Jun-26</th>
-            <th>Jun-26(2)</th>
+            <th id="cob-th-inp-0">—</th>
+            <th id="cob-th-inp-1">—</th>
+            <th id="cob-th-inp-2">—</th>
+            <th id="cob-th-inp-3">—</th>
+            <th id="cob-th-inp-4">—</th>
           </tr>
         </thead>
         <tbody>
@@ -1071,7 +1071,7 @@
           <tr>
             <td class="label-col">Compra Aceite Término</td>
             <td class="unit-col">ton</td>
-            <td>—</td>
+            <td><input type="number" id="cob-vol-0" value="0" oninput="renderCobertura()"></td>
             <td><input type="number" id="cob-vol-1" value="500" oninput="renderCobertura()"></td>
             <td><input type="number" id="cob-vol-2" value="1000" oninput="renderCobertura()"></td>
             <td><input type="number" id="cob-vol-3" value="0" oninput="renderCobertura()"></td>
@@ -1145,11 +1145,11 @@
           <tr>
             <th class="label-col">Concepto</th>
             <th class="label-col" style="min-width:60px;">Unidad</th>
-            <th>Mar-26<br><small style="font-weight:400;opacity:.7;">Base</small></th>
-            <th>Abr-26</th>
-            <th>May-26</th>
-            <th>Jun-26</th>
-            <th>Jun-26(2)</th>
+            <th id="cob-th-res-0">—</th>
+            <th id="cob-th-res-1">—</th>
+            <th id="cob-th-res-2">—</th>
+            <th id="cob-th-res-3">—</th>
+            <th id="cob-th-res-4">—</th>
           </tr>
         </thead>
         <tbody id="cob-results-body">
@@ -2325,7 +2325,7 @@ function showTab(name) {
   if (name === 'grafico')     { buildGraficoChecks(); renderGrafico(); }
   if (name === 'cierres')     { populateContratoSelects(); renderCierres(); }
   if (name === 'historial')   renderHistorial();
-  if (name === 'cobertura')   renderCobertura();
+  if (name === 'cobertura')   initCobertura();
 }
 
 // ─────────────────────────────────────────
@@ -3712,6 +3712,50 @@ document.addEventListener('keydown', e => {
 });
 
 // ─────────────────────────────────────────
+// ANÁLISIS COBERTURA — helpers
+// ─────────────────────────────────────────
+const COB_MESES_ES  = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+const COB_LABELS_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+function getCobMeses() {
+  const today = new Date();
+  return Array.from({length: 5}, (_, i) => {
+    const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+    const contrato = COB_MESES_ES[d.getMonth()] + String(d.getFullYear()).slice(2);
+    const label    = COB_LABELS_ES[d.getMonth()] + '-' + String(d.getFullYear()).slice(2);
+    return { label, contrato, isBase: i === 0 };
+  });
+}
+
+function getLatestPrecio(contrato) {
+  const matches = cierres.filter(c => c.contrato === contrato);
+  if (!matches.length) return null;
+  return matches.sort((a, b) => b.fecha.localeCompare(a.fecha))[0].precio;
+}
+
+function initCobertura() {
+  const meses = getCobMeses();
+  for (let i = 0; i < 5; i++) {
+    const m = meses[i];
+    const headerHtml = m.isBase
+      ? `${m.label}<br><small style="font-weight:400;opacity:.7;">${m.contrato} · Base</small>`
+      : `${m.label}<br><small style="font-weight:400;opacity:.7;">${m.contrato}</small>`;
+    const thInp = document.getElementById(`cob-th-inp-${i}`);
+    const thRes = document.getElementById(`cob-th-res-${i}`);
+    if (thInp) thInp.innerHTML = headerHtml;
+    if (thRes) thRes.innerHTML = headerHtml;
+
+    // Auto-fill TC from cierres (último dato disponible para el contrato del mes)
+    const precio = getLatestPrecio(m.contrato);
+    if (precio !== null) {
+      const inp = document.getElementById(`cob-tc-${i}`);
+      if (inp) inp.value = precio;
+    }
+  }
+  renderCobertura();
+}
+
+// ─────────────────────────────────────────
 // ANÁLISIS COBERTURA
 // ─────────────────────────────────────────
 function calcCoberturaForEscenario(escenario, params) {
@@ -3815,7 +3859,7 @@ function renderCobertura() {
     aceiteType,
     TC:         [0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-tc-${i}`).value)     || 0),
     costoCob:   [0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-costo-${i}`).value)  || 0),
-    volCompra:  [0, ...[1,2,3,4].map(i => parseFloat(document.getElementById(`cob-vol-${i}`).value) || 0)],
+    volCompra:  [0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-vol-${i}`).value) || 0),
     ventaBio:   [0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-venta-${i}`).value)  || 3500),
     aceiteMOA:  [0, ...[1,2,3,4].map(i => parseFloat(document.getElementById(`cob-moa-${i}`).value)    || 0)],
     aceiteCierre:[0,1,2,3,4].map(i => parseFloat(document.getElementById(`cob-cierre-${i}`).value) || 0),
