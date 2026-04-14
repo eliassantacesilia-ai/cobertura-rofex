@@ -1300,10 +1300,22 @@
 // ─────────────────────────────────────────
 // BOTÓN ACTUALIZAR TC — dispara GitHub Action
 // ─────────────────────────────────────────
-const GH_TOKEN = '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';
 const GH_WORKFLOW_URL = 'https://api.github.com/repos/eliassantacesilia-ai/cobertura-rofex/actions/workflows/update-rofex.yml/dispatches';
 
+function getGHToken() {
+  let token = sessionStorage.getItem('gh_pat');
+  if (!token) {
+    token = prompt('🔑 Ingresá tu GitHub Personal Access Token (scope: workflow):\n\nSolo se guarda en esta sesión del navegador y se borra al cerrar la pestaña.');
+    if (!token || !token.trim()) return null;
+    sessionStorage.setItem('gh_pat', token.trim());
+  }
+  return token;
+}
+
 async function triggerUpdate() {
+  const token = getGHToken();
+  if (!token) return;
+
   const btn = document.getElementById('btn-trigger');
   btn.disabled = true;
   btn.textContent = '⏳ Actualizando...';
@@ -1313,7 +1325,7 @@ async function triggerUpdate() {
     const res = await fetch(GH_WORKFLOW_URL, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${GH_TOKEN}`,
+        'Authorization': `Bearer ${token}`,
         'Accept': 'application/vnd.github.v3+json',
         'Content-Type': 'application/json'
       },
@@ -1330,6 +1342,9 @@ async function triggerUpdate() {
           mostrarToast('success', '✅ Datos actualizados', `${cierres.length} cierres cargados.`);
         });
       }, 60000);
+    } else if (res.status === 401) {
+      sessionStorage.removeItem('gh_pat');
+      mostrarToast('error', '❌ Token inválido', 'El token fue rechazado. Se eliminó de la sesión. Intentá de nuevo con un token válido.');
     } else {
       mostrarToast('error', '❌ Error', `No se pudo disparar la actualización (status ${res.status}).`);
     }
