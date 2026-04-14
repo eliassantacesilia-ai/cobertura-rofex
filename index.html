@@ -1343,8 +1343,16 @@ async function triggerUpdate() {
         });
       }, 60000);
     } else if (res.status === 401) {
-      sessionStorage.removeItem('gh_pat');
-      mostrarToast('error', '❌ Token inválido', 'El token fue rechazado. Se eliminó de la sesión. Intentá de nuevo con un token válido.');
+  sessionStorage.removeItem('gh_pat');
+  mostrarToast('error', '❌ Token vencido o inválido',
+    `Tu GitHub Personal Access Token fue rechazado. Puede que haya vencido.<br><br>
+    <strong>Pasos para renovarlo:</strong><br>
+    1. Abrí <a href="https://github.com/settings/tokens" target="_blank" style="color:#a78bfa;">github.com/settings/tokens</a><br>
+    2. Eliminá el token viejo <code>cobertura-rofex-workflow</code><br>
+    3. Click en <strong>Generate new token (classic)</strong><br>
+    4. Scope: solo <strong>workflow</strong> · Expiración: <strong>90 días</strong><br>
+    5. Volvé a la app y hacé click en 🔄 Actualizar TC`
+  );
     } else {
       mostrarToast('error', '❌ Error', `No se pudo disparar la actualización (status ${res.status}).`);
     }
