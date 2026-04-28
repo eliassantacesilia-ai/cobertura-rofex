@@ -3191,7 +3191,10 @@ function renderGrafico() {
     'día', 'días');
   const hayEscenario = activos.some(c => preciosEscenario[c] !== undefined);
   const hoyISO = new Date().toISOString().split('T')[0];
-  if (hayEscenario && !todasFechas.includes(hoyISO)) todasFechas.push(hoyISO);
+  if (hayEscenario && !todasFechas.includes(hoyISO) && (!gHasta || hoyISO <= gHasta)) {
+    todasFechas.push(hoyISO);
+    todasFechas.sort();
+  }
   const labels = todasFechas.map(fmtDate);
   const datasets = [];
   activos.forEach(contrato => {
