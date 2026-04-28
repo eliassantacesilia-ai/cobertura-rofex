@@ -3168,21 +3168,33 @@ function limpiarEscenarios() {
   document.querySelectorAll('#grafico-escenario-inputs input').forEach(i => i.value = '');
   renderGrafico();
 }
- function renderGrafico() {
+
+function renderGrafico() {
+  const wrap = document.getElementById('grafico-canvas-wrap');
+  const empty = document.getElementById('grafico-empty');
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+  const activos = [...document.querySelectorAll('#grafico-checks input:checked')].map(cb => cb.value);
+
+  if (!activos.length || !cierres.length) {
+    wrap.style.display = 'none';
+    empty.style.display = 'block';
+    return;
+  }
+  wrap.style.display = 'block';
+  empty.style.display = 'none';
+
   // Eje X: unión de todas las fechas de cierres de contratos activos, filtradas y ordenadas
   const { desde: gDesde, hasta: gHasta } = tabFiltros.grafico;
   const todasFechas = [...new Set(
     cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha)
   )].filter(f => (!gDesde || f >= gDesde) && (!gHasta || f <= gHasta)).sort();
-
   syncFiltroBar('grafico');
   actualizarContadorFiltro('grafico', todasFechas.length,
     [...new Set(cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha))].length,
     'día', 'días');
-
   const labels = todasFechas.map(fmtDate);
   const datasets = [];
-
   activos.forEach(contrato => {
     const col = colorPorContrato[contrato] || '#60a5fa';
 
