@@ -3184,6 +3184,8 @@ function renderGrafico() {
   wrap.style.display = 'block';
   empty.style.display = 'none';
 
+  const todasFechas = [...new Set(
+    cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha)
   )].filter(f => (!gDesde || f >= gDesde) && (!gHasta || f <= gHasta)).sort();
   syncFiltroBar('grafico');
   actualizarContadorFiltro('grafico', todasFechas.length,
