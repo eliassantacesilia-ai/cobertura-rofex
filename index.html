@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Seguimiento de Coberturas ROFEX</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/3.0.1/chartjs-plugin-annotation.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -3206,34 +3207,60 @@ function renderGrafico() {
     type: 'line',
     data: { labels, datasets },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: {
-          position: 'bottom',
-          labels: {
-            color: '#94a3b8',
-            font: { size: 11 },
-            padding: 16,
-            usePointStyle: true,
-            pointStyleWidth: 26,
-            filter: item => true,
-          }
-        },
-        tooltip: {
-          backgroundColor: '#1e293b',
-          borderColor: '#334155',
-          borderWidth: 1,
-          callbacks: {
-            label: ctx => `  ${ctx.dataset.label}:  ${fmtPx(ctx.parsed.y)}`
-          }
-        }
-      },
-      scales: {
-        x: { ticks: { color: '#64748b', maxTicksLimit: 14 }, grid: { color: '#1e293b' } },
-        y: { ticks: { color: '#64748b', callback: v => fmtPx(v) }, grid: { color: '#1e293b' } }
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { mode: 'index', intersect: false },
+  plugins: {
+    legend: {
+      position: 'bottom',
+      labels: {
+        color: '#94a3b8',
+        font: { size: 11 },
+        padding: 16,
+        usePointStyle: true,
+        pointStyleWidth: 26,
+        filter: item => true,
       }
+    },
+    tooltip: {
+      backgroundColor: '#1e293b',
+      borderColor: '#334155',
+      borderWidth: 1,
+      callbacks: {
+        label: ctx => `  ${ctx.dataset.label}:  ${fmtPx(ctx.parsed.y)}`
+      }
+    },
+    crosshair: false
+  },
+  scales: {
+    x: { ticks: { color: '#64748b', maxTicksLimit: 14 }, grid: { color: '#1e293b' } },
+    y: {
+      ticks: {
+        color: '#64748b',
+        stepSize: 10,
+        callback: v => fmtPx(v)
+      },
+      grid: { color: '#1e293b' }
+    }
+  },
+  onHover: (event, elements, chart) => {
+    if (!event.y) return;
+    const yVal = chart.scales.y.getValueForPixel(event.y);
+    chart.options.plugins.annotation = {
+      annotations: {
+        hline: {
+          type: 'line',
+          yMin: yVal,
+          yMax: yVal,
+          borderColor: 'rgba(148,163,184,0.4)',
+          borderWidth: 1,
+          borderDash: [4, 4],
+        }
+      }
+    };
+    chart.update('none');
+  }
+}
     }
   });
 }
