@@ -3103,7 +3103,7 @@ const PALETA = [
 
 // Mapa contrato → color (se llena en buildGraficoChecks)
 let colorPorContrato = {};
- let preciosEscenario = {}; // contrato → precio hipotético
+let preciosEscenario = {}; // contrato → precio hipotético
 
 function buildGraficoChecks() {
   const wrap = document.getElementById('grafico-checks');
@@ -3120,36 +3120,6 @@ function buildGraficoChecks() {
     const col      = colorPorContrato[c];
     const hasCob   = contratosConCob.has(c);
     const selected = hasCob;
-    return 
-      <label class="check-contrato ${selected ? '' : 'off'}" id="lbl-${c}"
-             style="background:${col}18;border-color:${col};">
-        <input type="checkbox" value="${c}" ${selected ? 'checked' : ''} onchange="toggleContrato('${c}')">
-        <span class="dot" style="background:${col};"></span>
-        <span class="${hasCob ? 'has-cob' : ''}">${c}</span>
-      </label>`;
-  }).join('');
-
-  // Panel de escenarios
-  const escenarioWrap = document.getElementById('grafico-escenario-inputs');
-  if (!escenarioWrap) return;
-  escenarioWrap.innerHTML = contratosConData.map(c => {
-    const col = colorPorContrato[c];
-    const val = preciosEscenario[c] || '';
-    return `
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span class="contract-tag" style="border-color:${col};color:${col};background:${col}18;min-width:58px;text-align:center;">${c}</span>
-        <input type="number" step="0.5" placeholder="precio hip." value="${val}"
-          style="width:110px;background:#0f172a;border:1px solid #334155;border-radius:6px;
-                 color:#fb923c;padding:5px 8px;font-size:0.82rem;font-family:monospace;"
-          oninput="setEscenario('${c}', this.value)">
-      </div>`;
-  }).join('');
-}
-
-  wrap.innerHTML = contratosConData.map(c => {
-    const col      = colorPorContrato[c];
-    const hasCob   = contratosConCob.has(c);
-    const selected = hasCob;   // por default, solo los que tienen cobertura activa
     return `
       <label class="check-contrato ${selected ? '' : 'off'}" id="lbl-${c}"
              style="background:${col}18;border-color:${col};">
@@ -3158,34 +3128,31 @@ function buildGraficoChecks() {
         <span class="${hasCob ? 'has-cob' : ''}">${c}</span>
       </label>`;
   }).join('');
+
+  const escenarioWrap = document.getElementById('grafico-escenario-inputs');
+  if (escenarioWrap) {
+    escenarioWrap.innerHTML = contratosConData.map(c => {
+      const col = colorPorContrato[c];
+      const val = preciosEscenario[c] || '';
+      return `
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="contract-tag" style="border-color:${col};color:${col};background:${col}18;min-width:58px;text-align:center;">${c}</span>
+          <input type="number" step="0.5" placeholder="precio hip." value="${val}"
+            style="width:110px;background:#0f172a;border:1px solid #334155;border-radius:6px;
+                   color:#fb923c;padding:5px 8px;font-size:0.82rem;font-family:monospace;"
+            oninput="setEscenario('${c}', this.value)">
+        </div>`;
+    }).join('');
+  }
 }
 
-function buildGraficoEscenarios() {
-  const escenarioWrap = document.getElementById('grafico-escenario-inputs');
-  if (!escenarioWrap) return;
-  const contratosConData = [...new Set(cierres.map(c => c.contrato))].sort();
-  escenarioWrap.innerHTML = contratosConData.map(c => {
-    const col = colorPorContrato[c] || '#60a5fa';
-    const val = preciosEscenario[c] || '';
-    return `
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span class="contract-tag" style="border-color:${col};color:${col};background:${col}18;min-width:58px;text-align:center;">${c}</span>
-        <input type="number" step="0.5" placeholder="precio hip." value="${val}"
-          style="width:110px;background:#0f172a;border:1px solid #334155;border-radius:6px;
-                 color:#fb923c;padding:5px 8px;font-size:0.82rem;font-family:monospace;"
-          oninput="setEscenario('${c}', this.value)">
-      </div>`;
-  }).join('');
-}
- buildGraficoEscenarios();
-}
 function toggleContrato(contrato) {
   const lbl = document.getElementById('lbl-' + contrato);
   const cb  = lbl.querySelector('input');
   lbl.classList.toggle('off', !cb.checked);
   renderGrafico();
 }
- 
+
 function setEscenario(contrato, valor) {
   const v = parseFloat(valor);
   if (!isNaN(v) && v > 0) {
@@ -3201,23 +3168,6 @@ function limpiarEscenarios() {
   document.querySelectorAll('#grafico-escenario-inputs input').forEach(i => i.value = '');
   renderGrafico();
 }
-function renderGrafico() {
-  const wrap  = document.getElementById('grafico-canvas-wrap');
-  const empty = document.getElementById('grafico-empty');
-  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-
-  // Contratos activos (checkbox chequeado)
-  const activos = [...document.querySelectorAll('#grafico-checks input:checked')]
-    .map(cb => cb.value);
-
-  if (!activos.length || !cierres.length) {
-    wrap.style.display  = 'none';
-    empty.style.display = 'block';
-    return;
-  }
-  wrap.style.display  = 'block';
-  empty.style.display = 'none';
-
   // Eje X: unión de todas las fechas de cierres de contratos activos, filtradas y ordenadas
   const { desde: gDesde, hasta: gHasta } = tabFiltros.grafico;
   const todasFechas = [...new Set(
