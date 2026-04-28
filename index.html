@@ -3184,10 +3184,6 @@ function renderGrafico() {
   wrap.style.display = 'block';
   empty.style.display = 'none';
 
-  // Eje X: unión de todas las fechas de cierres de contratos activos, filtradas y ordenadas
-  const { desde: gDesde, hasta: gHasta } = tabFiltros.grafico;
-  const todasFechas = [...new Set(
-    cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha)
   )].filter(f => (!gDesde || f >= gDesde) && (!gHasta || f <= gHasta)).sort();
   syncFiltroBar('grafico');
   actualizarContadorFiltro('grafico', todasFechas.length,
