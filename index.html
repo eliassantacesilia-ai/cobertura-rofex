@@ -4373,7 +4373,8 @@ function renderCobertura() {
   // Fecha default = hoy
   const hoy = new Date().toISOString().split('T')[0];
   document.getElementById('c-fecha').value  = hoy;
-  document.getElementById('cl-fecha').value = hoy;
+  const clFecha = document.getElementById('cl-fecha');
+if (clFecha) clFecha.value = hoy;
 
   populateContratoSelects();
   renderCoberturas();
