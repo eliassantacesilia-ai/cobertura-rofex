@@ -3158,6 +3158,22 @@ function buildGraficoChecks() {
         <span class="${hasCob ? 'has-cob' : ''}">${c}</span>
       </label>`;
   }).join('');
+
+  // Panel de escenarios
+  const escenarioWrap = document.getElementById('grafico-escenario-inputs');
+  if (!escenarioWrap) return;
+  escenarioWrap.innerHTML = contratosConData.map(c => {
+    const col = colorPorContrato[c];
+    const val = preciosEscenario[c] || '';
+    return `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="contract-tag" style="border-color:${col};color:${col};background:${col}18;min-width:58px;text-align:center;">${c}</span>
+        <input type="number" step="0.5" placeholder="precio hip." value="${val}"
+          style="width:110px;background:#0f172a;border:1px solid #334155;border-radius:6px;
+                 color:#fb923c;padding:5px 8px;font-size:0.82rem;font-family:monospace;"
+          oninput="setEscenario('${c}', this.value)">
+      </div>`;
+  }).join('');
 }
 
 function toggleContrato(contrato) {
