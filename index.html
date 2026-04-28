@@ -3120,7 +3120,7 @@ function buildGraficoChecks() {
     const col      = colorPorContrato[c];
     const hasCob   = contratosConCob.has(c);
     const selected = hasCob;
-    return `
+    return 
       <label class="check-contrato ${selected ? '' : 'off'}" id="lbl-${c}"
              style="background:${col}18;border-color:${col};">
         <input type="checkbox" value="${c}" ${selected ? 'checked' : ''} onchange="toggleContrato('${c}')">
@@ -3161,11 +3161,11 @@ function buildGraficoChecks() {
 }
 
 function buildGraficoEscenarios() {
-  // Panel de escenarios
   const escenarioWrap = document.getElementById('grafico-escenario-inputs');
   if (!escenarioWrap) return;
+  const contratosConData = [...new Set(cierres.map(c => c.contrato))].sort();
   escenarioWrap.innerHTML = contratosConData.map(c => {
-    const col = colorPorContrato[c];
+    const col = colorPorContrato[c] || '#60a5fa';
     const val = preciosEscenario[c] || '';
     return `
       <div style="display:flex;align-items:center;gap:8px;">
