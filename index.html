@@ -3168,6 +3168,7 @@ function limpiarEscenarios() {
   document.querySelectorAll('#grafico-escenario-inputs input').forEach(i => i.value = '');
   renderGrafico();
 }
+ function renderGrafico() {
   // Eje X: unión de todas las fechas de cierres de contratos activos, filtradas y ordenadas
   const { desde: gDesde, hasta: gHasta } = tabFiltros.grafico;
   const todasFechas = [...new Set(
