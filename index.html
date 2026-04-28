@@ -3189,6 +3189,9 @@ function renderGrafico() {
   actualizarContadorFiltro('grafico', todasFechas.length,
     [...new Set(cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha))].length,
     'día', 'días');
+  const hayEscenario = activos.some(c => preciosEscenario[c] !== undefined);
+  const hoyISO = new Date().toISOString().split('T')[0];
+  if (hayEscenario && !todasFechas.includes(hoyISO)) todasFechas.push(hoyISO);
   const labels = todasFechas.map(fmtDate);
   const datasets = [];
   activos.forEach(contrato => {
@@ -3219,15 +3222,15 @@ function renderGrafico() {
       const ultimaFecha = todasFechas[todasFechas.length - 1];
       datasets.push({
         label: `${contrato} escenario @ ${fmtPx(precioEsc)}`,
-        data: todasFechas.map(f => f === ultimaFecha ? precioEsc : null),
+        data: todasFechas.map(f => f >= ultimaFecha ? precioEsc : null),
         borderColor: '#fb923c',
         borderDash: [3, 3],
         borderWidth: 2,
-        pointRadius: todasFechas.map(f => f === ultimaFecha ? 5 : 0),
+        pointRadius: todasFechas.map(f => f === hoyISO ? 6 : 0),
         pointBackgroundColor: '#fb923c',
         fill: false,
         tension: 0,
-        spanGaps: false,
+        spanGaps: true,
         order: -1,
       });
     }
