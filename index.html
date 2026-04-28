@@ -3158,7 +3158,9 @@ function buildGraficoChecks() {
         <span class="${hasCob ? 'has-cob' : ''}">${c}</span>
       </label>`;
   }).join('');
+}
 
+function buildGraficoEscenarios() {
   // Panel de escenarios
   const escenarioWrap = document.getElementById('grafico-escenario-inputs');
   if (!escenarioWrap) return;
@@ -3175,7 +3177,8 @@ function buildGraficoChecks() {
       </div>`;
   }).join('');
 }
-
+ buildGraficoEscenarios();
+}
 function toggleContrato(contrato) {
   const lbl = document.getElementById('lbl-' + contrato);
   const cb  = lbl.querySelector('input');
