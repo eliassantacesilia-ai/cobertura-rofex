@@ -4412,6 +4412,7 @@ if (clFecha) clFecha.value = hoy;
         document.getElementById('dolar-compra').textContent = `$${d.compra.toLocaleString('es-AR')}`;
         document.getElementById('dolar-venta').textContent = `$${d.venta.toLocaleString('es-AR')}`;
         const fecha = new Date(d.fechaActualizacion);
+        fecha.setHours(fecha.getHours() - 3);
         const hoy = new Date();
         const esHoy = fecha.toDateString() === hoy.toDateString();
         document.getElementById('dolar-fecha').textContent = esHoy
