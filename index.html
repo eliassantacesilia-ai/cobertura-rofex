@@ -941,17 +941,6 @@
     <button class="btn-preset" id="seguimiento-preset-todo"    onclick="setTabPreset('seguimiento','todo')">Todas</button>
     <span class="hist-filtro-count" id="seguimiento-filtro-count"></span>
   </div>
-
- <div id="widget-dolar" style="display:flex;justify-content:flex-end;margin-bottom:16px;">
-  <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px 20px;display:flex;align-items:center;gap:20px;">
-    <div style="font-size:0.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;">💵 Dólar Mayorista</div>
-    <div style="display:flex;gap:16px;align-items:center;">
-      <div><div style="font-size:0.68rem;color:#64748b;">Compra</div><div id="dolar-compra" style="font-size:1rem;font-weight:700;color:#34d399;font-family:monospace;">—</div></div>
-      <div><div style="font-size:0.68rem;color:#64748b;">Venta</div><div id="dolar-venta" style="font-size:1rem;font-weight:700;color:#f87171;font-family:monospace;">—</div></div>
-    </div>
-    <div id="dolar-fecha" style="font-size:0.68rem;color:#475569;"></div>
-  </div>
-</div>
  
  <div id="stats-container" class="stats-grid"></div>
 
@@ -2953,21 +2942,6 @@ function populateContratoSelects() {
 // SEGUIMIENTO
 // ─────────────────────────────────────────
 function renderSeguimiento() {
- 
- // Widget dólar mayorista
-  fetch('https://dolarapi.com/v1/dolares/mayorista')
-    .then(r => r.json())
-    .then(d => {
-      document.getElementById('dolar-compra').textContent = `$${d.compra.toLocaleString('es-AR')}`;
-      document.getElementById('dolar-venta').textContent = `$${d.venta.toLocaleString('es-AR')}`;
-      const fecha = new Date(d.fechaActualizacion);
-      const hoy = new Date();
-      const esHoy = fecha.toDateString() === hoy.toDateString();
-      document.getElementById('dolar-fecha').textContent = esHoy
-        ? `Hoy ${fecha.getHours().toString().padStart(2,'0')}:${fecha.getMinutes().toString().padStart(2,'0')}`
-        : `${fecha.getDate()}/${fecha.getMonth()+1} ${fecha.getHours().toString().padStart(2,'0')}:${fecha.getMinutes().toString().padStart(2,'0')}`;
-    })
-    .catch(() => { document.getElementById('dolar-fecha').textContent = 'Sin conexión'; });
  
   const container = document.getElementById('seguimiento-container');
   const statsEl   = document.getElementById('stats-container');
