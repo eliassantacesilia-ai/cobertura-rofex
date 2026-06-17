@@ -4430,20 +4430,24 @@ if (clFecha) clFecha.value = hoy;
   populateContratoSelects();
   renderCoberturas();
   setTabPreset('cierres', 'mes');   // arranca mostrando último mes por defecto
-  // Widget dólar mayorista
-  fetch('https://dolarapi.com/v1/dolares/mayorista')
-    .then(r => r.json())
-    .then(d => {
-      document.getElementById('dolar-compra').textContent = `$${d.compra.toLocaleString('es-AR')}`;
-      document.getElementById('dolar-venta').textContent = `$${d.venta.toLocaleString('es-AR')}`;
-      const fecha = new Date(d.fechaActualizacion);
-      const hoy = new Date();
-      const esHoy = fecha.toDateString() === hoy.toDateString();
-      document.getElementById('dolar-fecha').textContent = esHoy
-        ? `${fecha.getHours().toString().padStart(2,'0')}:${fecha.getMinutes().toString().padStart(2,'0')}`
-        : `${fecha.getDate()}/${fecha.getMonth()+1}`;
-    })
-    .catch(() => {});
+  // Widget dólar mayorista — se refresca cada 5 minutos
+  function fetchDolar() {
+    fetch('https://dolarapi.com/v1/dolares/mayorista')
+      .then(r => r.json())
+      .then(d => {
+        document.getElementById('dolar-compra').textContent = `$${d.compra.toLocaleString('es-AR')}`;
+        document.getElementById('dolar-venta').textContent = `$${d.venta.toLocaleString('es-AR')}`;
+        const fecha = new Date(d.fechaActualizacion);
+        const hoy = new Date();
+        const esHoy = fecha.toDateString() === hoy.toDateString();
+        document.getElementById('dolar-fecha').textContent = esHoy
+          ? `${fecha.getHours().toString().padStart(2,'0')}:${fecha.getMinutes().toString().padStart(2,'0')}`
+          : `${fecha.getDate()}/${fecha.getMonth()+1}`;
+      })
+      .catch(() => {});
+  }
+  fetchDolar();
+  setInterval(fetchDolar, 5 * 60 * 1000);
 
 })();
 </script>
