@@ -3208,7 +3208,38 @@ const { desde: gDesde, hasta: gHasta } = tabFiltros.grafico;
   }
   const labels = todasFechas.map(fmtDate);
   const datasets = [];
-  activos.forEach(contrato => {
+   // Línea curva histórica/proyección ROFEX
+  const contratosTodos = [...new Set(cierres.map(c => c.contrato))].sort();
+  const puntosCurva = contratosTodos.map(contrato => {
+    const cierresContrato = cierres.filter(c => c.contrato === contrato).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    if (!cierresContrato.length) return null;
+    const ultimo = cierresContrato[0];
+    return { fecha: ultimo.fecha, precio: ultimo.precio };
+  }).filter(Boolean).sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+  // Agregar fechas de la curva al eje X si no están
+  puntosCurva.forEach(p => { if (!todasFechas.includes(p.fecha)) todasFechas.push(p.fecha); });
+  todasFechas.sort();
+
+  const curvaMap = {};
+  puntosCurva.forEach(p => { curvaMap[p.fecha] = p.precio; });
+
+  datasets.push({
+    label: '📈 Curva ROFEX',
+    data: todasFechas.map(f => curvaMap[f] ?? null),
+    borderColor: '#ffffff',
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 2,
+    pointRadius: todasFechas.map(f => curvaMap[f] !== undefined ? 5 : 0),
+    pointBackgroundColor: '#ffffff',
+    pointBorderColor: '#ffffff',
+    fill: false,
+    tension: 0.3,
+    spanGaps: false,
+    order: -10,
+    borderDash: [],
+  }); 
+ activos.forEach(contrato => {
     const col = colorPorContrato[contrato] || '#60a5fa';
 
     // Map fecha → precio para este contrato
