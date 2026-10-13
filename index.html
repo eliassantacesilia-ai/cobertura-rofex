@@ -3227,18 +3227,24 @@ function renderGrafico() {
     todasFechas.push(hoyISO);
     todasFechas.sort();
   }
-    // Curva ROFEX: calcular ANTES de definir labels
-  const contratosTodos = [...new Set(cierres.map(c => c.contrato))].sort();
-  const puntosCurva = contratosTodos.map(contrato => {
-    const cierresContrato = cierres.filter(c => c.contrato === contrato).sort((a, b) => b.fecha.localeCompare(a.fecha));
-    if (!cierresContrato.length) return null;
-    const ultimo = cierresContrato[0];
-    return { fecha: ultimo.fecha, precio: ultimo.precio };
-  }).filter(Boolean).sort((a, b) => a.fecha.localeCompare(b.fecha));
-  puntosCurva.forEach(p => { if (!todasFechas.includes(p.fecha)) todasFechas.push(p.fecha); });
-  todasFechas.sort();
+  // Curva ROFEX: para cada fecha del eje X, tomar el precio del contrato
+  // más próximo a vencer que tenga dato en esa fecha o antes.
+  // Orden de vencimiento de contratos conocidos:
+  const ORDEN_CONTRATOS = ['ENE26','FEB26','MAR26','ABR26','MAY26','JUN26',
+    'JUL26','AGO26','SEP26','OCT26','NOV26','DIC26',
+    'ENE27','FEB27','MAR27','ABR27','MAY27','JUN27','JUL27','AGO27','SEP27','OCT27','NOV27','DIC27'];
+  const contratosTodos = [...new Set(cierres.map(c => c.contrato))]
+    .filter(c => ORDEN_CONTRATOS.includes(c))
+    .sort((a, b) => ORDEN_CONTRATOS.indexOf(a) - ORDEN_CONTRATOS.indexOf(b));
+  // Para cada fecha, buscar el precio del contrato de menor vencimiento disponible
   const curvaMap = {};
-  puntosCurva.forEach(p => { curvaMap[p.fecha] = p.precio; });
+  todasFechas.forEach(fecha => {
+    for (const contrato of contratosTodos) {
+      const cierre = cierres.filter(c => c.contrato === contrato && c.fecha <= fecha)
+        .sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+      if (cierre) { curvaMap[fecha] = cierre.precio; break; }
+    }
+  });
 
   const labels = todasFechas.map(fmtDate);
   const datasets = [];
