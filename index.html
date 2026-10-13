@@ -3245,35 +3245,21 @@ function renderGrafico() {
     .filter(c => ORDEN_CONTRATOS.includes(c))
     .sort((a, b) => ORDEN_CONTRATOS.indexOf(a) - ORDEN_CONTRATOS.indexOf(b));
 
-  const puntosCurvaFwd = [];
+  // Un punto por contrato: siempre en la fecha real del último cierre disponible
+  // Para contratos futuros, el último cierre es el precio vivo de hoy
+  const curvaMap = {};
   contratosTodos.forEach(contrato => {
-    const venc = fechaVencimiento(contrato);
-    if (!venc) return;
     const cierresContrato = cierres.filter(c => c.contrato === contrato)
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
     if (!cierresContrato.length) return;
-    const ultimosCierre = cierresContrato[0];
-    if (venc <= hoyISO2) {
-      // Contrato vencido: usar la fecha real del último cierre disponible
-      puntosCurvaFwd.push({ fecha: ultimosCierre.fecha, precio: ultimosCierre.precio, contrato });
-    } else {
-      // Contrato activo: usar la fecha de vencimiento futura con el precio vivo
-      puntosCurvaFwd.push({ fecha: venc, precio: ultimosCierre.precio, contrato });
+    const ultimo = cierresContrato[0];
+    // Si ya hay un punto en esa fecha, no pisar (prioridad al contrato de menor vencimiento)
+    if (curvaMap[ultimo.fecha] === undefined) {
+      curvaMap[ultimo.fecha] = ultimo.precio;
     }
+    if (!todasFechas.includes(ultimo.fecha)) todasFechas.push(ultimo.fecha);
   });
-
-  // Ordenar por fecha
-  puntosCurvaFwd.sort((a, b) => a.fecha.localeCompare(b.fecha));
-
-  // Agregar fechas de la curva al eje X
-  puntosCurvaFwd.forEach(p => { if (!todasFechas.includes(p.fecha)) todasFechas.push(p.fecha); });
   todasFechas.sort();
-
-  // curvaMap: una fecha puede tener múltiples contratos — tomar el de menor vencimiento
-  const curvaMap = {};
-  puntosCurvaFwd.forEach(p => {
-    if (curvaMap[p.fecha] === undefined) curvaMap[p.fecha] = p.precio;
-  });
 
   const labels = todasFechas.map(fmtDate);
   const datasets = [];
