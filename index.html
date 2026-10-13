@@ -3226,21 +3226,22 @@ function renderGrafico() {
     todasFechas.sort();
   }
   // Curva ROFEX: para cada fecha del eje X, tomar el precio del contrato
-  // más próximo a vencer que tenga dato en esa fecha o antes.
-  // Orden de vencimiento de contratos conocidos:
+  // más próximo a vencer que tenga dato EN ESA FECHA EXACTA (no antes).
+  // Así la curva muestra el precio real del contrato vigente cada día.
   const ORDEN_CONTRATOS = ['ENE26','FEB26','MAR26','ABR26','MAY26','JUN26',
     'JUL26','AGO26','SEP26','OCT26','NOV26','DIC26',
     'ENE27','FEB27','MAR27','ABR27','MAY27','JUN27','JUL27','AGO27','SEP27','OCT27','NOV27','DIC27'];
   const contratosTodos = [...new Set(cierres.map(c => c.contrato))]
     .filter(c => ORDEN_CONTRATOS.includes(c))
     .sort((a, b) => ORDEN_CONTRATOS.indexOf(a) - ORDEN_CONTRATOS.indexOf(b));
-  // Para cada fecha, buscar el precio del contrato de menor vencimiento disponible
+  // Índice rápido: fecha+contrato → precio
+  const cierresIdx = {};
+  cierres.forEach(c => { cierresIdx[c.fecha + '|' + c.contrato] = c.precio; });
   const curvaMap = {};
   todasFechas.forEach(fecha => {
     for (const contrato of contratosTodos) {
-      const cierre = cierres.filter(c => c.contrato === contrato && c.fecha <= fecha)
-        .sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
-      if (cierre) { curvaMap[fecha] = cierre.precio; break; }
+      const precio = cierresIdx[fecha + '|' + contrato];
+      if (precio !== undefined) { curvaMap[fecha] = precio; break; }
     }
   });
 
