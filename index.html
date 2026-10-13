@@ -3184,10 +3184,17 @@ function renderGrafico() {
 
   const activos = [...document.querySelectorAll('#grafico-checks input:checked')].map(cb => cb.value);
 
-  if (!activos.length || !cierres.length) {
+    if (!cierres.length) {
     wrap.style.display = 'none';
     empty.style.display = 'block';
     return;
+  }
+  if (!activos.length) {
+    wrap.style.display = 'block';
+    empty.style.display = 'none';
+  } else {
+    wrap.style.display = 'block';
+    empty.style.display = 'none';
   }
   wrap.style.display = 'block';
   empty.style.display = 'none';
