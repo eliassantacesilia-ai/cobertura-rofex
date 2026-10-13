@@ -3199,10 +3199,11 @@ function renderGrafico() {
   wrap.style.display = 'block';
   empty.style.display = 'none';
 
-const { desde: gDesde, hasta: gHasta } = tabFiltros.grafico;
-    const todasFechas = [...new Set(
-    cierres.map(c => c.fecha)
-  )].filter(f => (!gDesde || f >= gDesde) && (!gHasta || f <= gHasta)).sort();
+  const { desde: gDesde, hasta: gHasta } = tabFiltros.grafico;
+  const fechasBase = activos.length
+    ? [...new Set(cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha))]
+    : [...new Set(cierres.map(c => c.fecha))];
+  let todasFechas = fechasBase.filter(f => (!gDesde || f >= gDesde) && (!gHasta || f <= gHasta)).sort();
   syncFiltroBar('grafico');
   actualizarContadorFiltro('grafico', todasFechas.length,
     [...new Set(cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha))].length,
