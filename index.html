@@ -3207,9 +3207,7 @@ function renderGrafico() {
     todasFechas.push(hoyISO);
     todasFechas.sort();
   }
-  const labels = todasFechas.map(fmtDate);
-  const datasets = [];
-   // Línea curva histórica/proyección ROFEX
+    // Curva ROFEX: calcular ANTES de definir labels
   const contratosTodos = [...new Set(cierres.map(c => c.contrato))].sort();
   const puntosCurva = contratosTodos.map(contrato => {
     const cierresContrato = cierres.filter(c => c.contrato === contrato).sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -3217,13 +3215,13 @@ function renderGrafico() {
     const ultimo = cierresContrato[0];
     return { fecha: ultimo.fecha, precio: ultimo.precio };
   }).filter(Boolean).sort((a, b) => a.fecha.localeCompare(b.fecha));
-
-  // Agregar fechas de la curva al eje X si no están
   puntosCurva.forEach(p => { if (!todasFechas.includes(p.fecha)) todasFechas.push(p.fecha); });
   todasFechas.sort();
-
   const curvaMap = {};
   puntosCurva.forEach(p => { curvaMap[p.fecha] = p.precio; });
+
+  const labels = todasFechas.map(fmtDate);
+  const datasets = [];
 
   datasets.push({
     label: '📈 Curva ROFEX',
