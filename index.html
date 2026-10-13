@@ -1009,6 +1009,10 @@
     </div>
 
     <!-- Checkboxes de contratos -->
+   <div style="margin-bottom:10px;">
+  <button onclick="seleccionarTodosContratos()" style="background:#1e3a5f;border:1px solid #ffffff44;color:#fff;border-radius:8px;padding:7px 16px;font-size:0.82rem;cursor:pointer;font-weight:600;">📈 Ver Curva ROFEX (todos los contratos)</button>
+  <button onclick="deseleccionarTodosContratos()" style="background:#1e293b;border:1px solid #334155;color:#94a3b8;border-radius:8px;padding:7px 16px;font-size:0.82rem;cursor:pointer;margin-left:8px;">Limpiar selección</button>
+</div>
     <div id="grafico-checks" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;min-height:32px;">
       <!-- generados por JS -->
     </div>
@@ -3170,7 +3174,23 @@ function setEscenario(contrato, valor) {
   }
   renderGrafico();
 }
-
+function seleccionarTodosContratos() {
+  document.querySelectorAll('#grafico-checks input[type=checkbox]').forEach(cb => {
+    cb.checked = true;
+    const lbl = cb.closest('label');
+    if (lbl) lbl.classList.remove('off');
+  });
+  renderGrafico();
+}
+function deseleccionarTodosContratos() {
+  document.querySelectorAll('#grafico-checks input[type=checkbox]').forEach(cb => {
+    cb.checked = false;
+    const lbl = cb.closest('label');
+    if (lbl) lbl.classList.add('off');
+  });
+  renderGrafico();
+}
+ 
 function limpiarEscenarios() {
   preciosEscenario = {};
   document.querySelectorAll('#grafico-escenario-inputs input').forEach(i => i.value = '');
