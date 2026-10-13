@@ -3213,9 +3213,18 @@ function renderGrafico() {
   empty.style.display = 'none';
 
   const { desde: gDesde, hasta: gHasta } = tabFiltros.grafico;
-  const fechasBase = activos.length
-    ? [...new Set(cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha))]
-    : [...new Set(cierres.map(c => c.fecha))];
+  // Cuando no hay activos seleccionados, usar todas las fechas de cierres históricos
+  // pero filtrando contratos con poca historia (menos de 30 días de datos)
+  let fechasBase;
+  if (activos.length) {
+    fechasBase = [...new Set(cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha))];
+  } else {
+    // Tomar contratos con historia suficiente (al menos 20 registros)
+    const contratosSuficientes = [...new Set(cierres.map(c => c.contrato))].filter(contrato => {
+      return cierres.filter(c => c.contrato === contrato).length >= 20;
+    });
+    fechasBase = [...new Set(cierres.filter(c => contratosSuficientes.includes(c.contrato)).map(c => c.fecha))];
+  }
   let todasFechas = fechasBase.filter(f => (!gDesde || f >= gDesde) && (!gHasta || f <= gHasta)).sort();
   syncFiltroBar('grafico');
   actualizarContadorFiltro('grafico', todasFechas.length,
