@@ -3245,19 +3245,32 @@ function renderGrafico() {
     .filter(c => ORDEN_CONTRATOS.includes(c))
     .sort((a, b) => ORDEN_CONTRATOS.indexOf(a) - ORDEN_CONTRATOS.indexOf(b));
 
-  // Un punto por contrato: siempre en la fecha real del último cierre disponible
-  // Para contratos futuros, el último cierre es el precio vivo de hoy
+  // Fechas de vencimiento reales (último día hábil del mes)
+  const VENCIMIENTOS = {
+    'MAY25':'2025-05-30','JUN25':'2025-06-30','JUL25':'2025-07-31',
+    'AGO25':'2025-08-29','SEP25':'2025-09-30','OCT25':'2025-10-31',
+    'NOV25':'2025-11-28','DIC25':'2025-12-31',
+    'ENE26':'2026-01-30','FEB26':'2026-02-27','MAR26':'2026-03-31',
+    'ABR26':'2026-04-30','MAY26':'2026-05-29','JUN26':'2026-06-30',
+    'JUL26':'2026-07-31','AGO26':'2026-08-31','SEP26':'2026-09-30',
+    'OCT26':'2026-10-30','NOV26':'2026-11-30','DIC26':'2026-12-31',
+    'ENE27':'2027-01-29','FEB27':'2027-02-26','MAR27':'2027-03-31',
+    'ABR27':'2027-04-30','MAY27':'2027-05-30','JUN27':'2027-06-30',
+  };
+
+  // Un punto por contrato ubicado en su fecha de vencimiento
+  // Precio: último cierre disponible antes o en la fecha de vencimiento
   const curvaMap = {};
   contratosTodos.forEach(contrato => {
-    const cierresContrato = cierres.filter(c => c.contrato === contrato)
+    const venc = VENCIMIENTOS[contrato];
+    if (!venc) return;
+    const cierresContrato = cierres
+      .filter(c => c.contrato === contrato && c.fecha <= venc)
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
     if (!cierresContrato.length) return;
-    const ultimo = cierresContrato[0];
-    // Si ya hay un punto en esa fecha, no pisar (prioridad al contrato de menor vencimiento)
-    if (curvaMap[ultimo.fecha] === undefined) {
-      curvaMap[ultimo.fecha] = ultimo.precio;
-    }
-    if (!todasFechas.includes(ultimo.fecha)) todasFechas.push(ultimo.fecha);
+    const precio = cierresContrato[0].precio;
+    curvaMap[venc] = precio;
+    if (!todasFechas.includes(venc)) todasFechas.push(venc);
   });
   todasFechas.sort();
 
