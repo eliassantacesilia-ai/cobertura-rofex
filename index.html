@@ -3213,16 +3213,8 @@ function renderGrafico() {
   empty.style.display = 'none';
 
   const { desde: gDesde, hasta: gHasta } = tabFiltros.grafico;
-  let fechasBase;
-  if (activos.length) {
-    fechasBase = [...new Set(cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha))];
-  } else {
-    // Sin contratos seleccionados: usar las fechas del contrato ABR26 como eje X base
-    // (el contrato con más historia), complementado con los demás contratos del orden
-    const CONTRATOS_BASE = ['ABR26','MAY26','JUN26','JUL26','AGO26','SEP26','OCT26','NOV26','DIC26','ENE27','FEB27'];
-    fechasBase = [...new Set(cierres.filter(c => CONTRATOS_BASE.includes(c.contrato)).map(c => c.fecha))];
-  }
-  let todasFechas = fechasBase.filter(f => (!gDesde || f >= gDesde) && (!gHasta || f <= gHasta)).sort();
+  // Eje X: siempre todas las fechas disponibles en cierres
+  let todasFechas = [...new Set(cierres.map(c => c.fecha))].filter(f => (!gDesde || f >= gDesde) && (!gHasta || f <= gHasta)).sort();
   syncFiltroBar('grafico');
   actualizarContadorFiltro('grafico', todasFechas.length,
     [...new Set(cierres.filter(c => activos.includes(c.contrato)).map(c => c.fecha))].length,
