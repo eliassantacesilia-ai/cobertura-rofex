@@ -3247,17 +3247,19 @@ function renderGrafico() {
     label: '📈 Curva ROFEX',
     data: todasFechas.map(f => curvaMap[f] ?? null),
     borderColor: '#ffffff',
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 2,
-    pointRadius: todasFechas.map(f => curvaMap[f] !== undefined ? 5 : 0),
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 3,
+    pointRadius: todasFechas.map(f => curvaMap[f] !== undefined ? 8 : 0),
     pointBackgroundColor: '#ffffff',
-    pointBorderColor: '#ffffff',
+    pointBorderColor: '#0f172a',
+    pointBorderWidth: 2,
+    pointHoverRadius: 10,
     fill: false,
-    tension: 0.3,
-    spanGaps: false,
+    tension: 0,
+    spanGaps: true,
     order: -10,
     borderDash: [],
-  }); 
+  });
  activos.forEach(contrato => {
     const col = colorPorContrato[contrato] || '#60a5fa';
 
