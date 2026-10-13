@@ -3184,18 +3184,10 @@ function renderGrafico() {
 
   const activos = [...document.querySelectorAll('#grafico-checks input:checked')].map(cb => cb.value);
 
-  if (!cierres.length) { 
-    wrap.style.display = 'none'; 
-    empty.style.display = 'block'; 
-    return; }
-  wrap.style.display = 'block'; 
-  empty.style.display = 'none';
-  if (!activos.length) {
-    wrap.style.display = 'block';
-    empty.style.display = 'none';
-  } else {
-    wrap.style.display = 'block';
-    empty.style.display = 'none';
+  if (!cierres.length) {
+    wrap.style.display = 'none';
+    empty.style.display = 'block';
+    return;
   }
   wrap.style.display = 'block';
   empty.style.display = 'none';
