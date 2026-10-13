@@ -3234,14 +3234,32 @@ function renderGrafico() {
   const contratosTodos = [...new Set(cierres.map(c => c.contrato))]
     .filter(c => ORDEN_CONTRATOS.includes(c))
     .sort((a, b) => ORDEN_CONTRATOS.indexOf(a) - ORDEN_CONTRATOS.indexOf(b));
-  // Índice rápido: fecha+contrato → precio
-  const cierresIdx = {};
-  cierres.forEach(c => { cierresIdx[c.fecha + '|' + c.contrato] = c.precio; });
+  // Mapa de vencimiento por contrato (último día del mes indicado)
+  const MESES = {ENE:1,FEB:2,MAR:3,ABR:4,MAY:5,JUN:6,JUL:7,AGO:8,SEP:9,OCT:10,NOV:11,DIC:12};
+  function vencimientoContrato(c) {
+    const mes = MESES[c.slice(0,3)], anio = 2000 + parseInt(c.slice(3));
+    if (!mes || !anio) return '9999-12-31';
+    return `${anio}-${String(mes).padStart(2,'0')}-28`;
+  }
+  // Índice por contrato: lista de cierres ordenados
+  const cierresPorContrato = {};
+  cierres.forEach(c => {
+    if (!cierresPorContrato[c.contrato]) cierresPorContrato[c.contrato] = [];
+    cierresPorContrato[c.contrato].push(c);
+  });
+  Object.values(cierresPorContrato).forEach(arr => arr.sort((a,b) => a.fecha.localeCompare(b.fecha)));
   const curvaMap = {};
   todasFechas.forEach(fecha => {
     for (const contrato of contratosTodos) {
-      const precio = cierresIdx[fecha + '|' + contrato];
-      if (precio !== undefined) { curvaMap[fecha] = precio; break; }
+      // Solo usar contrato si no venció antes de esta fecha
+      if (vencimientoContrato(contrato) < fecha) continue;
+      const arr = cierresPorContrato[contrato] || [];
+      // Buscar último cierre <= fecha
+      let precio = null;
+      for (let i = arr.length - 1; i >= 0; i--) {
+        if (arr[i].fecha <= fecha) { precio = arr[i].precio; break; }
+      }
+      if (precio !== null) { curvaMap[fecha] = precio; break; }
     }
   });
 
