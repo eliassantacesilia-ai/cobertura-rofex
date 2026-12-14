@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 # ── Configuración ────────────────────────────────────────────────
 ROFEX_BASE  = "https://rofex.primary.ventures"
 AR_OFFSET   = timezone(timedelta(hours=-3))
-DIAS_ATRAS  = 365  # primera corrida: recuperar todo el histórico desde Supabase
+DIAS_ATRAS  = 7
 DATA_FILE   = "data/cierres.json"
 
 CONTRATOS = [
