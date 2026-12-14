@@ -1,23 +1,26 @@
 name: Actualizar cierres ROFEX
 
 on:
-  workflow_dispatch:           # solo manual: desde el botón en la app o desde GitHub
+  workflow_dispatch:           # manual desde la app o GitHub
+  schedule:
+    - cron: '0 21 * * 1-5'    # lunes a viernes a las 18:00 ARS (21:00 UTC)
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write          # necesario para hacer commit y push
 
     steps:
       - name: Checkout repositorio
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Fetch ROFEX y actualizar Supabase
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      - name: Fetch ROFEX y actualizar cierres.json
         run: python scripts/fetch_rofex.py

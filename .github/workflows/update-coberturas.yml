@@ -1,0 +1,31 @@
+name: Actualizar coberturas
+
+on:
+  workflow_dispatch:
+    inputs:
+      coberturas_json:
+        description: 'JSON con el array de coberturas'
+        required: true
+        type: string
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Guardar coberturas.json
+        run: |
+          mkdir -p data
+          echo '${{ github.event.inputs.coberturas_json }}' > data/coberturas.json
+          git config user.email "github-actions@github.com"
+          git config user.name "GitHub Actions"
+          git add data/coberturas.json
+          git diff --cached --quiet || git commit -m "datos: actualizar coberturas $(date +%Y-%m-%d)"
+          git push origin main

@@ -1365,7 +1365,7 @@ async function triggerUpdate() {
     if (res.status === 204) {
       mostrarToast('info', '✅ Proceso iniciado', 'Los datos se actualizarán en ~1 minuto. Recargá la página para verlos.');
       setTimeout(() => {
-        loadFromSupabase().then(() => {
+        loadFromJSON().then(() => {
           populateContratoSelects();
           renderCoberturas();
           renderCierres();
@@ -1449,63 +1449,47 @@ function mostrarToast(tipo, titulo, cuerpo) {
   toast.style.display      = 'block';
 }
 
-// Datos históricos en Supabase
-const AUTO_CIERRES = [];
-// ── AUTO_DATA_END ──
-
 // ─────────────────────────────────────────
-// SUPABASE
+// FUENTE DE DATOS: GitHub JSON
 // ─────────────────────────────────────────
-const SUPABASE_URL = 'https://nqohedqbgmxzxmddgjar.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xb2hlZHFiZ214enhtZGRnamFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NjA2OTYsImV4cCI6MjA5MTIzNjY5Nn0.4C11s_RaZF3yOPzWuKc2pp3h62WhANizmsgtLQquim4';
+const GITHUB_RAW = 'https://raw.githubusercontent.com/eliassantacesilia-ai/cobertura-rofex/main/data';
+const GH_COBERTURAS_WORKFLOW = 'https://api.github.com/repos/eliassantacesilia-ai/cobertura-rofex/actions/workflows/update-coberturas.yml/dispatches';
 
-const SB_HEADERS = {
-  'apikey': SUPABASE_KEY,
-  'Authorization': `Bearer ${SUPABASE_KEY}`,
-  'Content-Type': 'application/json',
-};
-
-async function sbFetch(path, options = {}) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    ...options,
-    headers: { ...SB_HEADERS, ...(options.headers || {}) }
-  });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Error ${res.status}: ${err}`);
-  }
-  const text = await res.text();
-  return text ? JSON.parse(text) : null;
-}
-
-// Carga todas las páginas de un endpoint paginado (Supabase limita a 1000 por request).
-// Llama a sbFetch en lotes de 1000 hasta agotar los registros.
-async function fetchAllPages(base) {
-  const PAGE = 1000;
-  let all = [], offset = 0;
-  while (true) {
-    const batch = await sbFetch(`${base}&limit=${PAGE}&offset=${offset}`);
-    if (!batch || batch.length === 0) break;
-    all = all.concat(batch);
-    if (batch.length < PAGE) break;   // última página: terminamos
-    offset += PAGE;
-  }
-  return all;
-}
-
-async function loadFromSupabase() {
-  const [cobData, cierData] = await Promise.all([
-    sbFetch('coberturas?select=*&order=id'),
-    fetchAllPages('cierres?select=*&order=fecha,contrato')
+async function loadFromJSON() {
+  const [cierData, cobData] = await Promise.all([
+    fetch(`${GITHUB_RAW}/cierres.json?t=${Date.now()}`).then(r => r.json()).catch(() => []),
+    fetch(`${GITHUB_RAW}/coberturas.json?t=${Date.now()}`).then(r => r.json()).catch(() => []),
   ]);
+  cierres = (cierData || []).map((c, i) => ({
+    id: i + 1, fecha: c.fecha, contrato: c.contrato, precio: parseFloat(c.precio)
+  }));
   coberturas = (cobData || []).map(c => ({
     id: c.id, fecha: c.fecha, contrato: c.contrato, lado: c.lado,
     precio: parseFloat(c.precio), cantidad: c.cantidad, notas: c.notas || '',
-    cerrada: c.cerrada, fechaCierre: c.fecha_cierre
+    cerrada: c.cerrada, fechaCierre: c.fecha_cierre || null
   }));
-  cierres = (cierData || []).map(c => ({
-    id: c.id, fecha: c.fecha, contrato: c.contrato, precio: parseFloat(c.precio)
+}
+
+// Guarda coberturas en GitHub vía workflow dispatch
+async function saveCoberturasToGitHub(token) {
+  const payload = coberturas.map(c => ({
+    id: c.id, fecha: c.fecha, contrato: c.contrato, lado: c.lado,
+    precio: c.precio, cantidad: c.cantidad, notas: c.notas,
+    cerrada: c.cerrada, fecha_cierre: c.fechaCierre
   }));
+  const res = await fetch(GH_COBERTURAS_WORKFLOW, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github.v3+json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      ref: 'main',
+      inputs: { coberturas_json: JSON.stringify(payload) }
+    })
+  });
+  return res.status === 204;
 }
 
 // ─────────────────────────────────────────
@@ -1568,6 +1552,20 @@ function getContratos() {
 // ─────────────────────────────────────────
 // COBERTURAS — CRUD
 // ─────────────────────────────────────────
+// Helper: generar ID único local
+function genId() { return Date.now() + Math.floor(Math.random() * 1000); }
+
+// Helper: persistir coberturas en GitHub (en background, sin bloquear la UI)
+async function persistCoberturas() {
+  const token = sessionStorage.getItem('gh_pat');
+  if (!token) return; // si no hay token, se guarda solo en memoria
+  try {
+    await saveCoberturasToGitHub(token);
+  } catch(e) {
+    console.warn('No se pudo sincronizar con GitHub:', e.message);
+  }
+}
+
 async function agregarCobertura() {
   const fecha    = document.getElementById('c-fecha').value;
   const contrato = document.getElementById('c-contrato').value;
@@ -1580,22 +1578,15 @@ async function agregarCobertura() {
     showAlert('alert-cobertura', '⚠️ Completá todos los campos obligatorios.', 'error');
     return;
   }
-  try {
-    const [nueva] = await sbFetch('coberturas', {
-      method: 'POST',
-      headers: { 'Prefer': 'return=representation' },
-      body: JSON.stringify({ fecha, contrato, lado, precio, cantidad, notas, cerrada: false })
-    });
-    coberturas.push({ id: nueva.id, fecha, contrato, lado, precio, cantidad, notas, cerrada: false, fechaCierre: null });
-    renderCoberturas();
-    populateContratoSelects();
-    document.getElementById('c-precio').value = '';
-    document.getElementById('c-cantidad').value = '';
-    document.getElementById('c-notas').value = '';
-    showAlert('alert-cobertura', '✅ Cobertura registrada correctamente.', 'success');
-  } catch(e) {
-    showAlert('alert-cobertura', `❌ Error al guardar: ${e.message}`, 'error');
-  }
+  const nueva = { id: genId(), fecha, contrato, lado, precio, cantidad, notas, cerrada: false, fechaCierre: null };
+  coberturas.push(nueva);
+  renderCoberturas();
+  populateContratoSelects();
+  document.getElementById('c-precio').value = '';
+  document.getElementById('c-cantidad').value = '';
+  document.getElementById('c-notas').value = '';
+  showAlert('alert-cobertura', '✅ Cobertura registrada. Guardando…', 'success');
+  persistCoberturas();
 }
 
 // ── Modal cierre parcial ──
@@ -1688,73 +1679,35 @@ async function confirmarCierreCobertura() {
   btn.disabled = true;
   btn.textContent = 'Guardando…';
 
-  try {
-    if (cantCerrar === cantTotal) {
-      // ── Cierre total ── igual que antes
-      await sbFetch(`coberturas?id=eq.${id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ cerrada: true, fecha_cierre: fechaCierre })
-      });
-      cob.cerrada = true; cob.fechaCierre = fechaCierre;
-    } else {
-      // ── Cierre parcial ──
-      // 1. Reducir cantidad en la posición activa
-      const nuevaCant = cantTotal - cantCerrar;
-      await sbFetch(`coberturas?id=eq.${id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ cantidad: nuevaCant })
-      });
-      cob.cantidad = nuevaCant;
-
-      // 2. Crear registro cerrado con la cantidad parcial
-      const [nuevaCob] = await sbFetch('coberturas', {
-        method: 'POST',
-        body: JSON.stringify({
-          fecha:       cob.fecha,
-          contrato:    cob.contrato,
-          lado:        cob.lado,
-          precio:      cob.precio,
-          cantidad:    cantCerrar,
-          notas:       cob.notas ? `${cob.notas} [cierre parcial]` : 'Cierre parcial',
-          cerrada:     true,
-          fecha_cierre: fechaCierre
-        })
-      });
-      coberturas.push({
-        id: nuevaCob.id,
-        fecha: cob.fecha, contrato: cob.contrato,
-        lado: cob.lado, precio: cob.precio,
-        cantidad: cantCerrar,
-        notas: nuevaCob.notas,
-        cerrada: true, fechaCierre: fechaCierre
-      });
-    }
-
-    cerrarCierreModal();
-    renderCoberturas();
-    populateContratoSelects();
-    mostrarToast('success', '✅ Cierre registrado',
-      cantCerrar === cantTotal
-        ? `${cob.contrato} cerrado por ${cantCerrar} contratos.`
-        : `${cantCerrar} contratos cerrados. Quedan ${cantTotal - cantCerrar} activos.`
-    );
-  } catch(e) {
-    btn.disabled = false;
-    syncCierreSlider();
-    alert(`❌ Error al cerrar: ${e.message}`);
+  if (cantCerrar === cantTotal) {
+    cob.cerrada = true; cob.fechaCierre = fechaCierre;
+  } else {
+    const nuevaCant = cantTotal - cantCerrar;
+    cob.cantidad = nuevaCant;
+    coberturas.push({
+      id: genId(), fecha: cob.fecha, contrato: cob.contrato,
+      lado: cob.lado, precio: cob.precio, cantidad: cantCerrar,
+      notas: cob.notas ? `${cob.notas} [cierre parcial]` : 'Cierre parcial',
+      cerrada: true, fechaCierre: fechaCierre
+    });
   }
+  cerrarCierreModal();
+  renderCoberturas();
+  populateContratoSelects();
+  mostrarToast('success', '✅ Cierre registrado',
+    cantCerrar === cantTotal
+      ? `${cob.contrato} cerrado por ${cantCerrar} contratos.`
+      : `${cantCerrar} contratos cerrados. Quedan ${cantTotal - cantCerrar} activos.`
+  );
+  persistCoberturas();
 }
 
 async function eliminarCobertura(id) {
   if (!confirm('¿Eliminás esta cobertura permanentemente? Esta acción no se puede deshacer.')) return;
-  try {
-    await sbFetch(`coberturas?id=eq.${id}`, { method: 'DELETE' });
-    coberturas = coberturas.filter(c => c.id !== id);
-    renderCoberturas();
-    populateContratoSelects();
-  } catch(e) {
-    alert(`❌ Error al eliminar: ${e.message}`);
-  }
+  coberturas = coberturas.filter(c => c.id !== id);
+  renderCoberturas();
+  populateContratoSelects();
+  persistCoberturas();
 }
 
 function renderCoberturas() {
@@ -1839,40 +1792,22 @@ async function agregarCierre() {
     showAlert('alert-cierre', '⚠️ Completá todos los campos.', 'error');
     return;
   }
-  try {
-    const dup = cierres.find(c => c.fecha === fecha && c.contrato === contrato);
-    if (dup) {
-      if (!confirm(`Ya existe un cierre para ${contrato} el ${fmtDate(fecha)} (${fmtPx(dup.precio)}). ¿Reemplazarlo?`)) return;
-      await sbFetch(`cierres?id=eq.${dup.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ precio })
-      });
-      dup.precio = precio;
-    } else {
-      const [nuevo] = await sbFetch('cierres', {
-        method: 'POST',
-        headers: { 'Prefer': 'return=representation' },
-        body: JSON.stringify({ fecha, contrato, precio })
-      });
-      cierres.push({ id: nuevo.id, fecha, contrato, precio });
-    }
-    renderCierres();
-    document.getElementById('cl-precio').value = '';
-    showAlert('alert-cierre', `✅ Cierre ${contrato} ${fmtDate(fecha)} guardado.`, 'success');
-  } catch(e) {
-    showAlert('alert-cierre', `❌ Error al guardar: ${e.message}`, 'error');
+  const dup = cierres.find(c => c.fecha === fecha && c.contrato === contrato);
+  if (dup) {
+    if (!confirm(`Ya existe un cierre para ${contrato} el ${fmtDate(fecha)} (${fmtPx(dup.precio)}). ¿Reemplazarlo?`)) return;
+    dup.precio = precio;
+  } else {
+    cierres.push({ id: genId(), fecha, contrato, precio });
   }
+  renderCierres();
+  document.getElementById('cl-precio').value = '';
+  showAlert('alert-cierre', `✅ Cierre ${contrato} ${fmtDate(fecha)} guardado (solo en esta sesión).`, 'success');
 }
 
 async function eliminarCierre(id) {
   if (!confirm('¿Eliminás este cierre?')) return;
-  try {
-    await sbFetch(`cierres?id=eq.${id}`, { method: 'DELETE' });
-    cierres = cierres.filter(c => c.id !== id);
-    renderCierres();
-  } catch(e) {
-    alert(`❌ Error al eliminar: ${e.message}`);
-  }
+  cierres = cierres.filter(c => c.id !== id);
+  renderCierres();
 }
 
 let cierresSortCol = 'fecha';
@@ -3524,16 +3459,15 @@ function renderCobertura() {
 // INIT
 // ─────────────────────────────────────────
 (async function init() {
-  // Mostrar estado de carga
   document.getElementById('body-coberturas').innerHTML =
     `<tr><td colspan="10" style="text-align:center;padding:32px;color:#475569;">⏳ Cargando datos...</td></tr>`;
 
   try {
-    await loadFromSupabase();
+    await loadFromJSON();
   } catch(e) {
     document.getElementById('body-coberturas').innerHTML =
       `<tr><td colspan="10" style="text-align:center;padding:32px;color:#f87171;">
-        ❌ No se pudo conectar con la base de datos.<br>
+        ❌ No se pudieron cargar los datos.<br>
         <span style="font-size:0.8rem;color:#64748b;">${e.message}</span>
       </td></tr>`;
     return;

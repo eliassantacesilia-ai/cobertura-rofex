@@ -1,27 +1,24 @@
 #!/usr/bin/env python3
 """
-Script para GitHub Actions — Fetch ROFEX → Supabase
-Corre automáticamente a las 8:00 AM ARS (11:00 UTC) cada día hábil.
-
-Estrategia: INSERT con ignore-duplicates (nunca borra datos existentes).
-Forward fill semilla con el último precio conocido de Supabase.
+Script para GitHub Actions — Fetch ROFEX → data/cierres.json
+Corre automáticamente cada día hábil a las 18:00 ARS.
+También puede dispararse manualmente desde la app.
 """
 
 import http.cookiejar
 import json
 import os
+import subprocess
 import urllib.request
 import urllib.parse
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 # ── Configuración ────────────────────────────────────────────────
-ROFEX_BASE   = "https://rofex.primary.ventures"
-AR_OFFSET    = timezone(timedelta(hours=-3))
-DIAS_ATRAS   = 7    # días hacia atrás para el fetch normal
-
-SUPABASE_URL = os.environ["SUPABASE_URL"]
-SUPABASE_KEY = os.environ["SUPABASE_KEY"]
+ROFEX_BASE  = "https://rofex.primary.ventures"
+AR_OFFSET   = timezone(timedelta(hours=-3))
+DIAS_ATRAS  = 7
+DATA_FILE   = "data/cierres.json"
 
 CONTRATOS = [
     "ABR26", "MAY26", "JUN26", "JUL26", "AGO26",
@@ -29,13 +26,7 @@ CONTRATOS = [
     "ENE27", "FEB27", "MAR27", "ABR27", "MAY27", "JUN27",
 ]
 
-SB_HEADERS = {
-    "apikey":        SUPABASE_KEY,
-    "Authorization": f"Bearer {SUPABASE_KEY}",
-    "Content-Type":  "application/json",
-}
-
-# ── Sesión HTTP (cookie jar para ROFEX) ──────────────────────────
+# ── Sesión HTTP ──────────────────────────────────────────────────
 def get_opener():
     jar    = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -59,7 +50,7 @@ def get_opener():
     return opener
 
 
-# ── Fetch de cierres desde ROFEX ────────────────────────────────
+# ── Fetch desde ROFEX ────────────────────────────────────────────
 def fetch_series_contrato(opener, contrato, desde_fecha):
     sec_id = f"rx_DDF_DLR_{contrato}"
     from_s = desde_fecha.strftime("%Y-%m-%dT00:00:00Z")
@@ -80,67 +71,37 @@ def fetch_series_contrato(opener, contrato, desde_fecha):
     ]
 
 
-# ── Último precio conocido por contrato (semilla para forward fill) ─
-def get_ultimos_precios(desde_fecha):
-    """
-    Para cada contrato, busca en Supabase el último precio conocido
-    ANTES del período que vamos a procesar. Sirve como semilla del
-    forward fill para contratos que no operaron en el período.
-    """
-    desde_str = desde_fecha.strftime("%Y-%m-%d")
-    ultimos = {}
-    for contrato in CONTRATOS:
-        url = (
-            f"{SUPABASE_URL}/rest/v1/cierres"
-            f"?contrato=eq.{contrato}"
-            f"&fecha=lt.{desde_str}"
-            f"&order=fecha.desc&limit=1&select=precio"
-        )
-        req = urllib.request.Request(url)
-        for k, v in SB_HEADERS.items():
-            req.add_header(k, v)
-        try:
-            with urllib.request.urlopen(req, timeout=15) as r:
-                data = json.loads(r.read())
-            if data:
-                ultimos[contrato] = data[0]["precio"]
-        except Exception:
-            pass  # si falla, el forward fill simplemente no tiene semilla
-    return ultimos
+# ── Leer/guardar JSON ────────────────────────────────────────────
+def load_cierres():
+    if not os.path.exists(DATA_FILE):
+        return []
+    with open(DATA_FILE, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+def save_cierres(cierres):
+    os.makedirs("data", exist_ok=True)
+    # Ordenar por fecha y contrato
+    cierres_sorted = sorted(cierres, key=lambda x: (x["fecha"], x["contrato"]))
+    with open(DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(cierres_sorted, f, ensure_ascii=False)
+    print(f"  💾 {len(cierres_sorted)} registros guardados en {DATA_FILE}")
 
 
 # ── Forward fill ────────────────────────────────────────────────
 def forward_fill_gaps(rofex_data, ultimos_conocidos, desde_fecha):
-    """
-    Genera entradas forward-fill para TODOS los días hábiles en el rango
-    donde un contrato no tiene datos reales de ROFEX.
-
-    Diferencia clave vs. versión anterior: usa todos los lunes-viernes
-    entre desde_fecha y ayer, no solo las fechas que ROFEX devolvió.
-    Esto garantiza que días como el 8/4 y 9/4 se rellenen aunque ROFEX
-    no los haya devuelto aún (API todavía no tiene el cierre confirmado).
-
-    Solo devuelve los registros a rellenar (no los datos reales).
-    """
     hoy  = datetime.now(AR_OFFSET).date()
     ayer = hoy - timedelta(days=1)
-
-    # Todos los días hábiles desde desde_fecha hasta ayer
     all_dates = []
     current = desde_fecha.date()
     while current <= ayer:
-        if current.weekday() < 5:       # 0=lun … 4=vie
+        if current.weekday() < 5:
             all_dates.append(current.strftime("%Y-%m-%d"))
         current += timedelta(days=1)
-
     if not all_dates:
         return []
-
-    # Precio real por (contrato, fecha) para saber dónde hay datos
     por_contrato = defaultdict(dict)
     for r in rofex_data:
         por_contrato[r["contrato"]][r["fecha"]] = r["precio"]
-
     gaps = []
     filled = 0
     for contrato in CONTRATOS:
@@ -148,43 +109,55 @@ def forward_fill_gaps(rofex_data, ultimos_conocidos, desde_fecha):
         for fecha in all_dates:
             precio_real = por_contrato[contrato].get(fecha)
             if precio_real is not None:
-                ultimo = precio_real          # avanzar cursor con dato real
+                ultimo = precio_real
             elif ultimo is not None:
                 gaps.append({"fecha": fecha, "contrato": contrato, "precio": ultimo})
                 filled += 1
-
     if filled > 0:
         print(f"  📅 Forward fill: {filled} gaps generados")
     return gaps
 
 
-# ── Insertar en Supabase ─────────────────────────────────────────
-def _do_insert(registros, resolution):
-    """Inserta en lotes de 500 con la resolución indicada."""
-    for i in range(0, len(registros), 500):
-        chunk = registros[i:i+500]
-        url   = f"{SUPABASE_URL}/rest/v1/cierres?on_conflict=fecha,contrato"
-        data  = json.dumps(chunk).encode("utf-8")
-        req   = urllib.request.Request(url, data=data, method="POST")
-        for k, v in SB_HEADERS.items():
-            req.add_header(k, v)
-        req.add_header("Prefer", f"resolution={resolution},return=minimal")
-        with urllib.request.urlopen(req, timeout=60) as r:
-            r.read()
+# ── Commit y push ────────────────────────────────────────────────
+def git_commit_push(fecha_str):
+    subprocess.run(["git", "config", "user.email", "github-actions@github.com"], check=True)
+    subprocess.run(["git", "config", "user.name", "GitHub Actions"], check=True)
+    subprocess.run(["git", "add", DATA_FILE], check=True)
+    result = subprocess.run(["git", "diff", "--cached", "--quiet"])
+    if result.returncode == 0:
+        print("  ℹ️  Sin cambios para commitear")
+        return
+    subprocess.run(["git", "commit", "-m", f"datos: actualizar cierres ROFEX {fecha_str}"], check=True)
+    subprocess.run(["git", "-c", "push.negotiate=true", "push", "origin", "main"], check=True)
+    print("  ✅ Commit y push realizados")
 
 
 # ── Main ─────────────────────────────────────────────────────────
 def main():
     ahora = datetime.now(AR_OFFSET)
-    print(f"[{ahora.strftime('%Y-%m-%d %H:%M')} ARS] Iniciando fetch ROFEX → Supabase")
+    print(f"[{ahora.strftime('%Y-%m-%d %H:%M')} ARS] Iniciando fetch ROFEX → {DATA_FILE}")
 
     opener = get_opener()
     desde  = datetime.now(timezone.utc) - timedelta(days=DIAS_ATRAS)
 
-    # Semilla para forward fill: último precio antes del período
-    print("  🔍 Obteniendo últimos precios conocidos de Supabase...")
-    ultimos = get_ultimos_precios(desde)
-    print(f"     Semillas disponibles: {len(ultimos)}/{len(CONTRATOS)} contratos")
+    # Cargar datos existentes del JSON
+    existentes = load_cierres()
+    print(f"  📂 Registros existentes en JSON: {len(existentes)}")
+
+    # Índice de datos existentes para forward fill y deduplicación
+    idx_existentes = {(r["fecha"], r["contrato"]): r["precio"] for r in existentes}
+
+    # Semilla para forward fill: último precio por contrato antes del período
+    ultimos = {}
+    desde_str = desde.strftime("%Y-%m-%d")
+    for contrato in CONTRATOS:
+        candidatos = [
+            r for r in existentes
+            if r["contrato"] == contrato and r["fecha"] < desde_str
+        ]
+        if candidatos:
+            ultimos[contrato] = max(candidatos, key=lambda x: x["fecha"])["precio"]
+    print(f"  🔍 Semillas disponibles: {len(ultimos)}/{len(CONTRATOS)} contratos")
 
     todos     = []
     sin_datos = []
@@ -203,23 +176,35 @@ def main():
             con_error.append(contrato)
             print(f"  {contrato}: ❌ {e}")
 
-    if not todos:
-        print("⚠️  ROFEX no devolvió datos. No se modifica Supabase.")
+    if not todos and not sin_datos:
+        print("⚠️  ROFEX no devolvió datos.")
         return
 
-    # Paso 1: datos reales → merge (siempre actualiza con el precio real)
-    print(f"\n💾 Insertando {len(todos)} registros reales (merge)...")
-    _do_insert(todos, "merge-duplicates")
-
-    # Paso 2: forward fill → ignore (solo llena días sin dato)
+    # Forward fill para gaps
     gaps = forward_fill_gaps(todos, ultimos, desde)
-    if gaps:
-        print(f"💾 Insertando {len(gaps)} forward fills (ignore)...")
-        _do_insert(gaps, "ignore-duplicates")
+
+    # Merge: existentes + nuevos reales + gaps (nuevos reales tienen prioridad)
+    nuevos_idx = {(r["fecha"], r["contrato"]): r["precio"] for r in todos}
+    gaps_idx   = {(r["fecha"], r["contrato"]): r["precio"] for r in gaps}
+
+    merged = dict(idx_existentes)   # base: todo lo existente
+    merged.update(gaps_idx)         # gaps (no pisan datos reales)
+    merged.update(nuevos_idx)       # datos reales (pisan todo)
+
+    cierres_final = [
+        {"fecha": k[0], "contrato": k[1], "precio": v}
+        for k, v in merged.items()
+    ]
+
+    nuevos_count = sum(1 for k in nuevos_idx if k not in idx_existentes)
+    print(f"\n  📊 Nuevos registros reales: {nuevos_count}")
+
+    save_cierres(cierres_final)
+    git_commit_push(ahora.strftime("%Y-%m-%d"))
 
     print(f"\n✅ Listo")
     if sin_datos:
-        print(f"   Sin datos ROFEX (forward-filled si hay semilla): {sin_datos}")
+        print(f"   Sin datos ROFEX: {sin_datos}")
     if con_error:
         print(f"   Con error: {con_error}")
 
