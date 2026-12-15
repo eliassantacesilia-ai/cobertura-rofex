@@ -1016,6 +1016,10 @@
   </label>
   <button onclick="seleccionarTodosContratos()" style="background:#1e3a5f;border:1px solid #334155;color:#94a3b8;border-radius:8px;padding:7px 16px;font-size:0.82rem;cursor:pointer;font-weight:600;">Ver todos los contratos</button>
   <button onclick="deseleccionarTodosContratos()" style="background:#1e293b;border:1px solid #334155;color:#94a3b8;border-radius:8px;padding:7px 16px;font-size:0.82rem;cursor:pointer;">Limpiar selección</button>
+  <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:0.82rem;color:#94a3b8;border:1px solid #334155;border-radius:8px;padding:7px 14px;user-select:none;" title="Mostrar/ocultar contratos cuya fecha de vencimiento ya pasó">
+    <input type="checkbox" id="toggle-vencidos" checked onchange="buildGraficoChecks();renderGrafico();" style="accent-color:#2563eb;width:14px;height:14px;">
+    Incluir vencidos
+  </label>
 </div>
     <div id="grafico-checks" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;min-height:32px;">
       <!-- generados por JS -->
@@ -2145,11 +2149,33 @@ function toggleEscenarioPanel() {
   arrow.textContent   = open ? '▾' : '▸';
 }
 
+// Dict global de vencimientos (mismo que se usa en la curva)
+const VENC_CONTRATOS = {
+  'MAY25':'2025-05-30','JUN25':'2025-06-30','JUL25':'2025-07-31',
+  'AGO25':'2025-08-29','SEP25':'2025-09-30','OCT25':'2025-10-31',
+  'NOV25':'2025-11-28','DIC25':'2025-12-31',
+  'ENE26':'2026-01-30','FEB26':'2026-02-27','MAR26':'2026-03-31',
+  'ABR26':'2026-04-30','MAY26':'2026-05-29','JUN26':'2026-06-30',
+  'JUL26':'2026-07-31','AGO26':'2026-08-31','SEP26':'2026-09-30',
+  'OCT26':'2026-10-30','NOV26':'2026-11-30','DIC26':'2026-12-31',
+  'ENE27':'2027-01-29','FEB27':'2027-02-26','MAR27':'2027-03-31',
+  'ABR27':'2027-04-30','MAY27':'2027-05-30','JUN27':'2027-06-30',
+};
+
 function buildGraficoChecks() {
   const wrap = document.getElementById('grafico-checks');
   if (!wrap) return;
-  // Excluir contratos Mini (terminan en M) y ordenar cronológicamente
-  const contratosConData = sortContratos([...new Set(cierres.filter(c => !c.contrato.endsWith('M')).map(c => c.contrato))]);
+  const mostrarVencidos = document.getElementById('toggle-vencidos')?.checked ?? true;
+  const hoy = new Date().toISOString().split('T')[0];
+
+  // Excluir Minis, aplicar filtro de vencidos, ordenar cronológicamente
+  let contratosConData = sortContratos([...new Set(cierres.filter(c => !c.contrato.endsWith('M')).map(c => c.contrato))]);
+  if (!mostrarVencidos) {
+    contratosConData = contratosConData.filter(c => {
+      const venc = VENC_CONTRATOS[c];
+      return !venc || venc >= hoy; // si no tiene vencimiento conocido, lo mostramos igual
+    });
+  }
   const contratosConCob  = new Set(coberturas.filter(c => !c.cerrada).map(c => c.contrato));
   colorPorContrato = {};
   contratosConData.forEach((c, i) => { colorPorContrato[c] = PALETA[i % PALETA.length]; });
@@ -2223,6 +2249,7 @@ function seleccionarTodosContratos() {
     const lbl = cb.closest('label');
     if (lbl) lbl.classList.remove('off');
   });
+  actualizarEscenarioInputs();
   renderGrafico();
 }
 function deseleccionarTodosContratos() {
