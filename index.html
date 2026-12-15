@@ -1021,18 +1021,23 @@
       <!-- generados por JS -->
     </div>
 
-   <!-- Panel escenario hipotético -->
-<div style="margin-bottom:14px;padding:12px 16px;background:#0f172a;border:1px solid #f59e0b33;border-radius:10px;">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+   <!-- Panel escenario hipotético (colapsable) -->
+<div style="margin-bottom:14px;border:1px solid #f59e0b33;border-radius:10px;overflow:hidden;">
+  <div onclick="toggleEscenarioPanel()" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#0f172a;cursor:pointer;user-select:none;">
     <span style="font-size:0.78rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:0.05em;">
-      🎯 Escenario hipotético
+      🎯 Escenarios hipotéticos
     </span>
-    <button onclick="limpiarEscenarios()" style="font-size:0.72rem;padding:3px 10px;border:1px solid #334155;border-radius:6px;background:transparent;color:#64748b;cursor:pointer;">
-      Limpiar
-    </button>
+    <span id="escenario-panel-arrow" style="color:#f59e0b;font-size:0.85rem;transition:transform .2s;">▸</span>
   </div>
-  <div id="grafico-escenario-inputs" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
-  <div style="font-size:0.72rem;color:#475569;margin-top:8px;">Ingresá un precio hipotético → aparece como línea naranja en el gráfico y se usa en Análisis Cobertura</div>
+  <div id="escenario-panel-body" style="display:none;padding:12px 16px;background:#0f172a;border-top:1px solid #f59e0b22;">
+    <div id="grafico-escenario-inputs" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">
+      <span style="font-size:0.72rem;color:#475569;">Ingresá un precio hipotético → línea naranja en el gráfico y en Análisis Cobertura</span>
+      <button onclick="event.stopPropagation();limpiarEscenarios()" style="font-size:0.72rem;padding:3px 10px;border:1px solid #334155;border-radius:6px;background:transparent;color:#64748b;cursor:pointer;">
+        Limpiar
+      </button>
+    </div>
+  </div>
 </div>
 
     <!-- Filtro de fechas del gráfico -->
@@ -1555,11 +1560,22 @@ function fmtDate(d) {
   const [y, m, day] = d.split('-');
   return `${day}/${m}/${y}`;
 }
+// Orden cronológico de meses para ordenar contratos correctamente
+const MES_ORD = {ENE:1,FEB:2,MAR:3,ABR:4,MAY:5,JUN:6,JUL:7,AGO:8,SEP:9,OCT:10,NOV:11,DIC:12};
+function sortContratos(arr) {
+  return arr.sort((a, b) => {
+    const pa = a.match(/^([A-Z]+)(\d+)/), pb = b.match(/^([A-Z]+)(\d+)/);
+    if (!pa || !pb) return a.localeCompare(b);
+    if (pa[2] !== pb[2]) return parseInt(pa[2]) - parseInt(pb[2]); // año
+    return (MES_ORD[pa[1]] || 99) - (MES_ORD[pb[1]] || 99);       // mes
+  });
+}
 function getContratos() {
   const set = new Set();
   coberturas.forEach(c => set.add(c.contrato));
-  cierres.forEach(c => set.add(c.contrato));
-  return [...set].sort();
+  // Excluir contratos Mini (terminan en M)
+  cierres.forEach(c => { if (!c.contrato.endsWith('M')) set.add(c.contrato); });
+  return sortContratos([...set]);
 }
 
 // ─────────────────────────────────────────
@@ -2121,10 +2137,19 @@ const PALETA = [
 let colorPorContrato = {};
 let preciosEscenario = {}; // contrato → precio hipotético
 
+function toggleEscenarioPanel() {
+  const body  = document.getElementById('escenario-panel-body');
+  const arrow = document.getElementById('escenario-panel-arrow');
+  const open  = body.style.display === 'none';
+  body.style.display  = open ? 'block' : 'none';
+  arrow.textContent   = open ? '▾' : '▸';
+}
+
 function buildGraficoChecks() {
   const wrap = document.getElementById('grafico-checks');
   if (!wrap) return;
-  const contratosConData = [...new Set(cierres.map(c => c.contrato))].sort();
+  // Excluir contratos Mini (terminan en M) y ordenar cronológicamente
+  const contratosConData = sortContratos([...new Set(cierres.filter(c => !c.contrato.endsWith('M')).map(c => c.contrato))]);
   const contratosConCob  = new Set(coberturas.filter(c => !c.cerrada).map(c => c.contrato));
   colorPorContrato = {};
   contratosConData.forEach((c, i) => { colorPorContrato[c] = PALETA[i % PALETA.length]; });
@@ -2145,27 +2170,41 @@ function buildGraficoChecks() {
       </label>`;
   }).join('');
 
+  actualizarEscenarioInputs();
+}
+
+function getContratosActivos() {
+  return [...document.querySelectorAll('#grafico-checks input:checked')].map(cb => cb.value);
+}
+
+function actualizarEscenarioInputs() {
   const escenarioWrap = document.getElementById('grafico-escenario-inputs');
-  if (escenarioWrap) {
-    escenarioWrap.innerHTML = contratosConData.map(c => {
-      const col = colorPorContrato[c];
-      const val = preciosEscenario[c] || '';
-      return `
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span class="contract-tag" style="border-color:${col};color:${col};background:${col}18;min-width:58px;text-align:center;">${c}</span>
-          <input type="number" step="0.5" placeholder="precio hip." value="${val}"
-            style="width:110px;background:#0f172a;border:1px solid #334155;border-radius:6px;
-                   color:#fb923c;padding:5px 8px;font-size:0.82rem;font-family:monospace;"
-            oninput="setEscenario('${c}', this.value)">
-        </div>`;
-    }).join('');
+  if (!escenarioWrap) return;
+  // Solo mostrar contratos activos (chequeados)
+  const activos = getContratosActivos();
+  if (!activos.length) {
+    escenarioWrap.innerHTML = '<span style="font-size:0.82rem;color:#475569;">Seleccioná contratos arriba para ver los escenarios.</span>';
+    return;
   }
+  escenarioWrap.innerHTML = activos.map(c => {
+    const col = colorPorContrato[c] || '#64748b';
+    const val = preciosEscenario[c] || '';
+    return `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="contract-tag" style="border-color:${col};color:${col};background:${col}18;min-width:58px;text-align:center;">${c}</span>
+        <input type="number" step="0.5" placeholder="precio hip." value="${val}"
+          style="width:110px;background:#0f172a;border:1px solid #334155;border-radius:6px;
+                 color:#fb923c;padding:5px 8px;font-size:0.82rem;font-family:monospace;"
+          oninput="setEscenario('${c}', this.value)">
+      </div>`;
+  }).join('');
 }
 
 function toggleContrato(contrato) {
   const lbl = document.getElementById('lbl-' + contrato);
   const cb  = lbl.querySelector('input');
   lbl.classList.toggle('off', !cb.checked);
+  actualizarEscenarioInputs();
   renderGrafico();
 }
 
