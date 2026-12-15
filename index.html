@@ -1453,12 +1453,25 @@ function mostrarToast(tipo, titulo, cuerpo) {
 // FUENTE DE DATOS: GitHub JSON
 // ─────────────────────────────────────────
 const GITHUB_RAW = 'https://raw.githubusercontent.com/eliassantacesilia-ai/cobertura-rofex/main/data';
+const GITHUB_API = 'https://api.github.com/repos/eliassantacesilia-ai/cobertura-rofex/contents/data';
 const GH_COBERTURAS_WORKFLOW = 'https://api.github.com/repos/eliassantacesilia-ai/cobertura-rofex/actions/workflows/update-coberturas.yml/dispatches';
+
+// Fetch via GitHub Contents API (sin caché) con fallback a raw
+async function fetchGHJson(filename) {
+  try {
+    const res = await fetch(`${GITHUB_API}/${filename}`, {
+      headers: { 'Accept': 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' }
+    });
+    if (res.ok) return await res.json();
+  } catch(e) {}
+  // fallback raw con timestamp
+  return fetch(`${GITHUB_RAW}/${filename}?t=${Date.now()}`).then(r => r.json()).catch(() => []);
+}
 
 async function loadFromJSON() {
   const [cierData, cobData] = await Promise.all([
-    fetch(`${GITHUB_RAW}/cierres.json?t=${Date.now()}`).then(r => r.json()).catch(() => []),
-    fetch(`${GITHUB_RAW}/coberturas.json?t=${Date.now()}`).then(r => r.json()).catch(() => []),
+    fetchGHJson('cierres.json'),
+    fetchGHJson('coberturas.json'),
   ]);
   cierres = (cierData || []).map((c, i) => ({
     id: i + 1, fecha: c.fecha, contrato: c.contrato, precio: parseFloat(c.precio)
