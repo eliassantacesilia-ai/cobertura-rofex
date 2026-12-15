@@ -3,7 +3,7 @@ name: Actualizar cierres ROFEX
 on:
   workflow_dispatch:           # manual desde la app o GitHub
   schedule:
-    - cron: '0 21 * * 1-5'    # lunes a viernes a las 18:00 ARS (21:00 UTC)
+    - cron: '30 12 * * 1-6'   # lunes a sábado a las 09:30 ARS (12:30 UTC)
 
 jobs:
   update:
