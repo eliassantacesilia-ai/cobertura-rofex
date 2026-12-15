@@ -20,11 +20,94 @@ AR_OFFSET   = timezone(timedelta(hours=-3))
 DIAS_ATRAS  = 7
 DATA_FILE   = "data/cierres.json"
 
-CONTRATOS = [
+# Lista base de contratos (fallback si falla el discovery automático)
+CONTRATOS_FALLBACK = [
     "ABR26", "MAY26", "JUN26", "JUL26", "AGO26",
     "SEP26", "OCT26", "NOV26", "DIC26",
     "ENE27", "FEB27", "MAR27", "ABR27", "MAY27", "JUN27",
+    "JUL27", "AGO27", "SEP27", "OCT27", "NOV27", "DIC27",
 ]
+
+MES_ORD = {"ENE":1,"FEB":2,"MAR":3,"ABR":4,"MAY":5,"JUN":6,
+           "JUL":7,"AGO":8,"SEP":9,"OCT":10,"NOV":11,"DIC":12}
+
+def sort_contratos(lista):
+    def key(c):
+        import re
+        m = re.match(r'^([A-Z]+)(\d+)$', c)
+        if not m: return (9999, 99)
+        return (int(m.group(2)), MES_ORD.get(m.group(1), 99))
+    return sorted(lista, key=key)
+
+# ── Discovery automático de contratos ───────────────────────────
+def discover_contratos(opener):
+    """Consulta ROFEX para obtener todos los contratos DLR activos."""
+    import re
+    urls_a_probar = [
+        f"{ROFEX_BASE}/api/v2/instruments/details?market=ROFEX&symbol=DLR",
+        f"{ROFEX_BASE}/api/v2/instruments?market=ROFEX&underlyingSymbol=DLR",
+    ]
+    for url in urls_a_probar:
+        try:
+            req = urllib.request.Request(url, headers={"Accept": "application/json"})
+            with opener.open(req, timeout=20) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            # Buscar instruments en distintas estructuras de respuesta
+            instruments = (
+                data.get("instruments") or
+                data.get("data", {}).get("instruments") or
+                (data if isinstance(data, list) else [])
+            )
+            contratos = []
+            for inst in instruments:
+                sym = inst.get("symbol") or inst.get("ticker") or inst.get("instrumentId", {}).get("symbol", "")
+                # Formato: DLR/ENE27 o rx_DDF_DLR_ENE27 o ENE27
+                m = re.search(r'(?:DLR[/_])?([A-Z]{3}\d{2})(?:M)?$', sym)
+                if m and not sym.endswith('M'):
+                    contratos.append(m.group(1))
+            if contratos:
+                contratos = sort_contratos(list(set(contratos)))
+                print(f"  🔎 Contratos descubiertos en ROFEX: {contratos}")
+                return contratos
+        except Exception as e:
+            print(f"  ⚠️  Discovery falló en {url}: {e}")
+
+    # Fallback: intentar inferirlos desde la propia API de series
+    print("  🔎 Discovery por API falló — intentando inferir desde series disponibles...")
+    return None
+
+
+def contratos_desde_series(opener):
+    """Prueba contratos próximos para ver cuáles responden con datos en ROFEX."""
+    import re
+    hoy = datetime.now(AR_OFFSET)
+    candidatos = []
+    # Generar candidatos para los próximos 24 meses
+    for delta_mes in range(0, 25):
+        mes_num = (hoy.month - 1 + delta_mes) % 12 + 1
+        anio    = hoy.year + (hoy.month - 1 + delta_mes) // 12
+        mes_str = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"][mes_num-1]
+        candidatos.append(f"{mes_str}{str(anio)[-2:]}")
+
+    activos = []
+    desde = datetime.now(timezone.utc) - timedelta(days=30)
+    for c in candidatos:
+        try:
+            datos = fetch_series_contrato(opener, c, desde)
+            if datos:
+                activos.append(c)
+                print(f"  ✅ {c}: activo con {len(datos)} registros")
+            else:
+                print(f"  ⬜ {c}: sin datos recientes")
+        except Exception as e:
+            # Si da 404 o error, el contrato no existe todavía
+            err = str(e)
+            if "404" in err or "400" in err:
+                print(f"  ⬜ {c}: no disponible aún")
+            else:
+                print(f"  ⚠️  {c}: error — {err}")
+    return sort_contratos(activos) if activos else None
+
 
 # ── Sesión HTTP ──────────────────────────────────────────────────
 def get_opener():
@@ -88,7 +171,7 @@ def save_cierres(cierres):
 
 
 # ── Forward fill ────────────────────────────────────────────────
-def forward_fill_gaps(rofex_data, ultimos_conocidos, desde_fecha):
+def forward_fill_gaps(rofex_data, ultimos_conocidos, desde_fecha, CONTRATOS=None):
     hoy  = datetime.now(AR_OFFSET).date()
     ayer = hoy - timedelta(days=1)
     all_dates = []
@@ -140,6 +223,15 @@ def main():
     opener = get_opener()
     desde  = datetime.now(timezone.utc) - timedelta(days=DIAS_ATRAS)
 
+    # ── Discovery dinámico de contratos ──────────────────────────
+    CONTRATOS = discover_contratos(opener)
+    if not CONTRATOS:
+        CONTRATOS = contratos_desde_series(opener)
+    if not CONTRATOS:
+        print("  ⚠️  No se pudo descubrir contratos — usando lista fallback")
+        CONTRATOS = CONTRATOS_FALLBACK
+    print(f"  📋 Contratos a procesar ({len(CONTRATOS)}): {CONTRATOS}")
+
     # Cargar datos existentes del JSON
     existentes = load_cierres()
     print(f"  📂 Registros existentes en JSON: {len(existentes)}")
@@ -181,7 +273,7 @@ def main():
         return
 
     # Forward fill para gaps
-    gaps = forward_fill_gaps(todos, ultimos, desde)
+    gaps = forward_fill_gaps(todos, ultimos, desde, CONTRATOS)
 
     # Merge: existentes + nuevos reales + gaps (nuevos reales tienen prioridad)
     nuevos_idx = {(r["fecha"], r["contrato"]): r["precio"] for r in todos}
